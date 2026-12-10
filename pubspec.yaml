@@ -1,0 +1,39 @@
+name: untitled
+description: "untitled - a quiet, accessible map for everyone."
+publish_to: 'none'
+version: 0.1.0+1
+
+environment:
+  sdk: ^3.14.2
+
+dependencies:
+  cloud_firestore: ^7.2.0
+  disk_space_plus: ^0.2.8
+  firebase_auth: ^7.1.0
+  firebase_core: ^5.2.0
+  flutter:
+    sdk: flutter
+  flutter_map: ^8.4.0
+  flutter_secure_storage: ^11.2.0
+  http: ^1.6.0
+  latlong2: ^0.10.1
+  material_ui: ^1.1.0
+  package_info_plus: ^10.2.2
+  path_provider: ^2.1.6
+  provider: ^6.1.5+1
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/
+  fonts:
+    - family: SourceSerif4
+      fonts:
+        - asset: assets/fonts/SourceSerif4.ttf

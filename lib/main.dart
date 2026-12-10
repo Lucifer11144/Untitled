@@ -1,0 +1,76 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'core/services/ai_service.dart';
+import 'core/services/feedback_service.dart';
+import 'core/services/routing_service.dart';
+import 'core/services/search_service.dart';
+import 'core/services/secret_store.dart';
+import 'core/services/storage_service.dart';
+import 'core/services/traffic_service.dart';
+import 'core/state/auth_provider.dart';
+import 'core/state/map_view_provider.dart';
+import 'core/state/settings_provider.dart';
+import 'core/theme/app_theme.dart';
+import 'screens/login_screen.dart';
+import 'screens/main_shell.dart';
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final prefs = await SharedPreferences.getInstance();
+  final settings = SettingsProvider(prefs);
+  final auth = AuthProvider(prefs);
+  await auth.init();
+
+  final secrets = SecretStore(prefs);
+
+  runApp(
+    MultiProvider(
+      providers: [
+        ChangeNotifierProvider.value(value: settings),
+        ChangeNotifierProvider.value(value: auth),
+        ChangeNotifierProvider(create: (_) => MapViewProvider()),
+        Provider.value(value: secrets),
+        Provider(create: (_) => RoutingService(secrets)),
+        Provider(create: (_) => TomTomTrafficService(secrets)),
+        Provider(create: (_) => AiAssistantService(secrets)),
+        Provider(create: (_) => SearchService()),
+        Provider(create: (_) => StorageService()),
+        Provider(create: (_) => FeedbackService()),
+      ],
+      child: const UntitledApp(),
+    ),
+  );
+}
+
+class UntitledApp extends StatelessWidget {
+  const UntitledApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final theme = AppTheme.build(settings.settings);
+    final scale = settings.settings.textScale;
+
+    return MaterialApp(
+      title: 'untitled',
+      debugShowCheckedModeBanner: false,
+      theme: theme,
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
+            textScaler: TextScaler.linear(scale),
+            boldText: settings.settings.boldText,
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+      },
+      home: settings.settings.onboarded
+          ? const MainShell()
+          : const LoginScreen(),
+    );
+  }
+}

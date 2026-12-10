@@ -1,0 +1,303 @@
+import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
+
+import '../core/state/auth_provider.dart';
+import '../core/state/settings_provider.dart';
+import '../core/theme/app_theme.dart';
+import '../core/widgets/common.dart';
+import 'about_screen.dart';
+import 'accessibility_screen.dart';
+import 'ai_settings_screen.dart';
+import 'appearance_screen.dart';
+import 'community_screen.dart';
+import 'data_sources_screen.dart';
+import 'login_screen.dart';
+import 'notifications_screen.dart';
+import 'report_problem_screen.dart';
+import 'storage_screen.dart';
+import 'updates_screen.dart';
+
+class SettingsScreen extends StatelessWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final settingsProvider = context.watch<SettingsProvider>();
+    final settings = settingsProvider.settings;
+    final colors = AppColors.forSettings(settings);
+    final theme = Theme.of(context);
+    final auth = context.watch<AuthProvider>();
+
+    void push(Widget page) {
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+    }
+
+    return AppPage(
+      title: 'Settings',
+      leading: IconButton(
+        tooltip: 'Back',
+        onPressed: () => Navigator.of(context).pop(),
+        icon: const Icon(Icons.arrow_back_rounded),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 4, 20, 40),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(top: 4, bottom: 6),
+            child: Row(
+              children: [
+                Container(
+                  width: 46,
+                  height: 46,
+                  decoration: BoxDecoration(
+                    color: colors.ink,
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(Icons.spa_rounded,
+                      size: 21, color: colors.surface),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Text('untitled',
+                              style: theme.textTheme.headlineMedium),
+                          const SizedBox(width: 8),
+                          const MonoPill(label: 'Beta'),
+                        ],
+                      ),
+                      Text(
+                        'A quiet map for everyone · Public Beta',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SectionLabel('Map'),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.alt_route_rounded,
+                title: 'Map data',
+                subtitle: 'Routing, traffic, and provider keys',
+                onTap: () => push(const DataSourcesScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.layers_outlined,
+                title: 'Default layout',
+                subtitle: MapLayoutLabel.of(settings.mapLayout),
+                trailing: MonoPill(label: MapLayoutLabel.short(settings.mapLayout)),
+              ),
+              SettingsRow(
+                icon: Icons.navigation_outlined,
+                title: 'Accessible routing',
+                subtitle: 'Prefer step-free, stair-free routes',
+                trailing: Switch(
+                  value: settings.accessibleRouting,
+                  onChanged: (value) =>
+                      settingsProvider.setBool('accessibleRouting', value),
+                ),
+              ),
+            ],
+          ),
+          const SectionLabel('Experience'),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.accessibility_new_rounded,
+                title: 'Accessibility',
+                subtitle: 'Text, contrast, motion, and controls',
+                onTap: () => push(const AccessibilityScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.palette_outlined,
+                title: 'Appearance',
+                subtitle: 'Light, dark, and colour tokens',
+                onTap: () => push(const AppearanceScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.auto_awesome_rounded,
+                title: 'AI Assistant',
+                subtitle: settings.modelDownloaded
+                    ? 'Local model ready · ${settings.modelSizeMb.round()} MB'
+                    : 'Local model, optional API keys',
+                onTap: () => push(const AiSettingsScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.storage_outlined,
+                title: 'Storage',
+                subtitle: 'Maps, cache, and downloads',
+                onTap: () => push(const StorageScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.notifications_outlined,
+                title: 'Notifications',
+                subtitle: 'Updates, features, and visual alerts',
+                onTap: () => push(const NotificationsScreen()),
+              ),
+            ],
+          ),
+          const SectionLabel('Support'),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.directions_car_outlined,
+                title: 'Android Auto',
+                subtitle: 'Coming soon',
+                trailing: const MonoPill(label: 'Soon'),
+                onTap: () => showAndroidAutoSheet(context),
+              ),
+              SettingsRow(
+                icon: Icons.system_update_alt_rounded,
+                title: 'Updates',
+                subtitle: 'Version and release notes',
+                onTap: () => push(const UpdatesScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.people_outline_rounded,
+                title: 'Community',
+                subtitle: 'A shared space, later',
+                onTap: () => push(const CommunityScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.flag_outlined,
+                title: 'Report a problem',
+                subtitle: 'Tell us what broke or felt wrong',
+                onTap: () => push(const ReportProblemScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.info_outline_rounded,
+                title: 'About',
+                subtitle: 'Licences, credits, and privacy',
+                onTap: () => push(const AboutScreen()),
+              ),
+            ],
+          ),
+          const SectionLabel('Account'),
+          SettingsGroup(
+            children: [
+              SettingsRow(
+                icon: Icons.badge_outlined,
+                title: (auth.user?.displayName.isNotEmpty ?? false)
+                    ? auth.user!.displayName
+                    : (auth.isSignedIn ? 'Signed in' : 'Guest session'),
+                subtitle: auth.user?.email.isNotEmpty == true
+                    ? auth.user!.email
+                    : 'Local settings on this device',
+              ),
+              if (auth.isSignedIn)
+                SettingsRow(
+                  icon: Icons.logout_rounded,
+                  title: 'Sign out',
+                  subtitle: 'Keep downloads on this device',
+                  destructive: true,
+                  onTap: () async {
+                    await context.read<AuthProvider>().signOut();
+                    if (!context.mounted) return;
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (_) => false,
+                    );
+                  },
+                ),
+            ],
+          ),
+          const SizedBox(height: 26),
+          Center(
+            child: Column(
+              children: [
+                Text(
+                  'untitled · v0.1.0-beta',
+                  style: theme.textTheme.labelSmall,
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'Monochrome by default. Yours to change.',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+void showAndroidAutoSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    showDragHandle: true,
+    builder: (context) {
+      final settings = context.watch<SettingsProvider>().settings;
+      final colors = AppColors.forSettings(settings);
+      final theme = Theme.of(context);
+      return SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, 26),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Android Auto', style: theme.textTheme.headlineMedium),
+              const SizedBox(height: 10),
+              Text(
+                'A driving-safe layout is planned for a later release. It will use '
+                'the same routing and traffic providers, with larger controls and '
+                'voice-first guidance.',
+                style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+              ),
+              const SizedBox(height: 18),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Understood'),
+              ),
+            ],
+          ),
+        ),
+      );
+    },
+  );
+}
+
+class MapLayoutLabel {
+  const MapLayoutLabel._();
+
+  static String of(String id) {
+    switch (id) {
+      case 'satellite':
+        return 'Satellite imagery';
+      case 'terrain':
+        return 'Terrain and contours';
+      case 'transit':
+        return 'Transit stations';
+      case 'traffic':
+        return 'Live traffic';
+      default:
+        return 'Ink street map';
+    }
+  }
+
+  static String short(String id) {
+    switch (id) {
+      case 'satellite':
+        return 'Satellite';
+      case 'terrain':
+        return 'Terrain';
+      case 'transit':
+        return 'Transit';
+      case 'traffic':
+        return 'Traffic';
+      default:
+        return 'Ink';
+    }
+  }
+}

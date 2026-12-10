@@ -1,0 +1,121 @@
+import 'dart:convert';
+
+class AppSettings {
+  bool onboarded = false;
+  bool reduceMotion = false;
+  bool highContrast = false;
+  double textScale = 1.0;
+  bool boldText = false;
+  bool screenReaderHints = false;
+  bool haptics = true;
+  bool oneHanded = false;
+  bool simplifiedMode = false;
+  bool largeTargets = false;
+  bool captions = false;
+  bool visualAlerts = false;
+  bool voiceGuidance = false;
+  bool offlineMaps = false;
+  bool accessibleRouting = true;
+  bool notificationsEnabled = true;
+  bool aiEnabled = true;
+  bool modelDownloaded = false;
+  double modelSizeMb = 0;
+  String themeMode = 'light';
+  String mapLayout = 'ink';
+  String displayName = '';
+  String email = '';
+  Map<String, int> colorOverrides = {};
+  Map<String, List<String>> onboardingAnswers = {};
+  List<String> readNotificationIds = [];
+  List<String> travelModes = ['walk'];
+  List<String> routePreferences = [];
+
+  Map<String, dynamic> toJson() => {
+        'onboarded': onboarded,
+        'reduceMotion': reduceMotion,
+        'highContrast': highContrast,
+        'textScale': textScale,
+        'boldText': boldText,
+        'screenReaderHints': screenReaderHints,
+        'haptics': haptics,
+        'oneHanded': oneHanded,
+        'simplifiedMode': simplifiedMode,
+        'largeTargets': largeTargets,
+        'captions': captions,
+        'visualAlerts': visualAlerts,
+        'voiceGuidance': voiceGuidance,
+        'offlineMaps': offlineMaps,
+        'accessibleRouting': accessibleRouting,
+        'notificationsEnabled': notificationsEnabled,
+        'aiEnabled': aiEnabled,
+        'modelDownloaded': modelDownloaded,
+        'modelSizeMb': modelSizeMb,
+        'themeMode': themeMode,
+        'mapLayout': mapLayout,
+        'displayName': displayName,
+        'email': email,
+        'colorOverrides': colorOverrides,
+        'onboardingAnswers': onboardingAnswers,
+        'readNotificationIds': readNotificationIds,
+        'travelModes': travelModes,
+        'routePreferences': routePreferences,
+      };
+
+  static AppSettings fromJson(Map<String, dynamic> json) {
+    final settings = AppSettings();
+    settings.onboarded = json['onboarded'] as bool? ?? false;
+    settings.reduceMotion = json['reduceMotion'] as bool? ?? false;
+    settings.highContrast = json['highContrast'] as bool? ?? false;
+    settings.textScale = (json['textScale'] as num?)?.toDouble() ?? 1.0;
+    settings.boldText = json['boldText'] as bool? ?? false;
+    settings.screenReaderHints = json['screenReaderHints'] as bool? ?? false;
+    settings.haptics = json['haptics'] as bool? ?? true;
+    settings.oneHanded = json['oneHanded'] as bool? ?? false;
+    settings.simplifiedMode = json['simplifiedMode'] as bool? ?? false;
+    settings.largeTargets = json['largeTargets'] as bool? ?? false;
+    settings.captions = json['captions'] as bool? ?? false;
+    settings.visualAlerts = json['visualAlerts'] as bool? ?? false;
+    settings.voiceGuidance = json['voiceGuidance'] as bool? ?? false;
+    settings.offlineMaps = json['offlineMaps'] as bool? ?? false;
+    settings.accessibleRouting = json['accessibleRouting'] as bool? ?? true;
+    settings.notificationsEnabled =
+        json['notificationsEnabled'] as bool? ?? true;
+    settings.aiEnabled = json['aiEnabled'] as bool? ?? true;
+    settings.modelDownloaded = json['modelDownloaded'] as bool? ?? false;
+    settings.modelSizeMb = (json['modelSizeMb'] as num?)?.toDouble() ?? 0;
+    settings.themeMode = json['themeMode'] as String? ?? 'light';
+    settings.mapLayout = json['mapLayout'] as String? ?? 'ink';
+    settings.displayName = json['displayName'] as String? ?? '';
+    settings.email = json['email'] as String? ?? '';
+    settings.colorOverrides = (json['colorOverrides'] as Map?)
+            ?.map((key, value) => MapEntry(key.toString(), (value as num).toInt())) ??
+        {};
+    settings.onboardingAnswers = (json['onboardingAnswers'] as Map?)?.map(
+          (key, value) => MapEntry(
+            key.toString(),
+            (value as List).map((item) => item.toString()).toList(),
+          ),
+        ) ??
+        {};
+    settings.readNotificationIds =
+        (json['readNotificationIds'] as List?)?.map((e) => e.toString()).toList() ??
+            [];
+    settings.travelModes =
+        (json['travelModes'] as List?)?.map((e) => e.toString()).toList() ??
+            ['walk'];
+    settings.routePreferences =
+        (json['routePreferences'] as List?)?.map((e) => e.toString()).toList() ??
+            [];
+    return settings;
+  }
+
+  String encode() => jsonEncode(toJson());
+
+  static AppSettings decode(String value) {
+    try {
+      return fromJson(jsonDecode(value) as Map<String, dynamic>);
+    } catch (_) {
+      return AppSettings();
+    }
+  }
+}
