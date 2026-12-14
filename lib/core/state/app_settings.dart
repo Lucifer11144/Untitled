@@ -1,6 +1,25 @@
 import 'dart:convert';
 
 class AppSettings {
+  /// Bumped when stored defaults need a one-time migration.
+  static const int currentVersion = 2;
+
+  /// Layout ids the map knows about (kept literal so this model stays plain
+  /// Dart and decoupled from the Flutter map state).
+  static const Set<String> _mapLayouts = {
+    'ink',
+    'blueprint',
+    'paper',
+    'midnight',
+    'streets',
+    'auto',
+    'satellite',
+    'terrain',
+    'transit',
+    'traffic',
+  };
+
+  int settingsVersion = currentVersion;
   bool onboarded = false;
   bool reduceMotion = false;
   bool highContrast = false;
@@ -20,10 +39,17 @@ class AppSettings {
   bool aiEnabled = true;
   bool modelDownloaded = false;
   double modelSizeMb = 0;
-  String themeMode = 'light';
-  String mapLayout = 'ink';
+  // Appearance: default launch state is Graphite (Dark), persisted below.
+  String themeMode = 'dark';
+  String themeId = 'graphite';
+  // Map: Auto follows the active Light/Dark appearance by default.
+  String mapLayout = 'auto';
   String displayName = '';
   String email = '';
+
+  /// Legacy per-token overrides from the pre-theme Appearance UI.
+  /// Still decoded/stored for migration compatibility, but no longer
+  /// applied (Appearance now offers only Mode + Theme).
   Map<String, int> colorOverrides = {};
   Map<String, List<String>> onboardingAnswers = {};
   List<String> readNotificationIds = [];
@@ -31,35 +57,37 @@ class AppSettings {
   List<String> routePreferences = [];
 
   Map<String, dynamic> toJson() => {
-        'onboarded': onboarded,
-        'reduceMotion': reduceMotion,
-        'highContrast': highContrast,
-        'textScale': textScale,
-        'boldText': boldText,
-        'screenReaderHints': screenReaderHints,
-        'haptics': haptics,
-        'oneHanded': oneHanded,
-        'simplifiedMode': simplifiedMode,
-        'largeTargets': largeTargets,
-        'captions': captions,
-        'visualAlerts': visualAlerts,
-        'voiceGuidance': voiceGuidance,
-        'offlineMaps': offlineMaps,
-        'accessibleRouting': accessibleRouting,
-        'notificationsEnabled': notificationsEnabled,
-        'aiEnabled': aiEnabled,
-        'modelDownloaded': modelDownloaded,
-        'modelSizeMb': modelSizeMb,
-        'themeMode': themeMode,
-        'mapLayout': mapLayout,
-        'displayName': displayName,
-        'email': email,
-        'colorOverrides': colorOverrides,
-        'onboardingAnswers': onboardingAnswers,
-        'readNotificationIds': readNotificationIds,
-        'travelModes': travelModes,
-        'routePreferences': routePreferences,
-      };
+    'settingsVersion': settingsVersion,
+    'onboarded': onboarded,
+    'reduceMotion': reduceMotion,
+    'highContrast': highContrast,
+    'textScale': textScale,
+    'boldText': boldText,
+    'screenReaderHints': screenReaderHints,
+    'haptics': haptics,
+    'oneHanded': oneHanded,
+    'simplifiedMode': simplifiedMode,
+    'largeTargets': largeTargets,
+    'captions': captions,
+    'visualAlerts': visualAlerts,
+    'voiceGuidance': voiceGuidance,
+    'offlineMaps': offlineMaps,
+    'accessibleRouting': accessibleRouting,
+    'notificationsEnabled': notificationsEnabled,
+    'aiEnabled': aiEnabled,
+    'modelDownloaded': modelDownloaded,
+    'modelSizeMb': modelSizeMb,
+    'themeMode': themeMode,
+    'themeId': themeId,
+    'mapLayout': mapLayout,
+    'displayName': displayName,
+    'email': email,
+    'colorOverrides': colorOverrides,
+    'onboardingAnswers': onboardingAnswers,
+    'readNotificationIds': readNotificationIds,
+    'travelModes': travelModes,
+    'routePreferences': routePreferences,
+  };
 
   static AppSettings fromJson(Map<String, dynamic> json) {
     final settings = AppSettings();
@@ -83,14 +111,24 @@ class AppSettings {
     settings.aiEnabled = json['aiEnabled'] as bool? ?? true;
     settings.modelDownloaded = json['modelDownloaded'] as bool? ?? false;
     settings.modelSizeMb = (json['modelSizeMb'] as num?)?.toDouble() ?? 0;
-    settings.themeMode = json['themeMode'] as String? ?? 'light';
-    settings.mapLayout = json['mapLayout'] as String? ?? 'ink';
+    final mode = json['themeMode'] as String? ?? 'dark';
+    settings.themeMode = mode == 'light' ? 'light' : 'dark';
+    final themeId = json['themeId'] as String? ?? 'graphite';
+    settings.themeId =
+        const {'hive', 'bloom', 'glass', 'graphite'}.contains(themeId)
+        ? themeId
+        : 'graphite';
+    settings.mapLayout = _migrateMapLayout(json);
+    settings.settingsVersion = currentVersion;
     settings.displayName = json['displayName'] as String? ?? '';
     settings.email = json['email'] as String? ?? '';
-    settings.colorOverrides = (json['colorOverrides'] as Map?)
-            ?.map((key, value) => MapEntry(key.toString(), (value as num).toInt())) ??
+    settings.colorOverrides =
+        (json['colorOverrides'] as Map?)?.map(
+          (key, value) => MapEntry(key.toString(), (value as num).toInt()),
+        ) ??
         {};
-    settings.onboardingAnswers = (json['onboardingAnswers'] as Map?)?.map(
+    settings.onboardingAnswers =
+        (json['onboardingAnswers'] as Map?)?.map(
           (key, value) => MapEntry(
             key.toString(),
             (value as List).map((item) => item.toString()).toList(),
@@ -98,15 +136,32 @@ class AppSettings {
         ) ??
         {};
     settings.readNotificationIds =
-        (json['readNotificationIds'] as List?)?.map((e) => e.toString()).toList() ??
-            [];
+        (json['readNotificationIds'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
     settings.travelModes =
         (json['travelModes'] as List?)?.map((e) => e.toString()).toList() ??
-            ['walk'];
+        ['walk'];
     settings.routePreferences =
-        (json['routePreferences'] as List?)?.map((e) => e.toString()).toList() ??
-            [];
+        (json['routePreferences'] as List?)
+            ?.map((e) => e.toString())
+            .toList() ??
+        [];
     return settings;
+  }
+
+  /// v1 installs stored `ink` as the implicit map default. Move them onto
+  /// `auto` once (so the map follows Light/Dark); a later explicit `ink`
+  /// choice is recorded at the current version and preserved.
+  static String _migrateMapLayout(Map<String, dynamic> json) {
+    final stored = json['mapLayout'] as String?;
+    final version = (json['settingsVersion'] as num?)?.toInt() ?? 1;
+    var layout = stored ?? 'auto';
+    if (version < currentVersion && (stored == null || stored == 'ink')) {
+      layout = 'auto';
+    }
+    return _mapLayouts.contains(layout) ? layout : 'auto';
   }
 
   String encode() => jsonEncode(toJson());

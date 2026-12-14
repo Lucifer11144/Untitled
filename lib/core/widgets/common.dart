@@ -38,12 +38,13 @@ class MonoCircleButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>().settings;
     final colors = AppColors.forSettings(settings);
+    final isPill = colors.buttonRadius >= 100;
     final background = filled
-        ? colors.ink
+        ? colors.accent
         : subtle
-            ? colors.soft
-            : colors.surface.withValues(alpha: 0.86);
-    final foreground = filled ? colors.surface : colors.ink;
+            ? colors.accentSoft
+            : colors.nav;
+    final foreground = filled ? colors.onAccent : colors.ink;
 
     return Semantics(
       button: true,
@@ -52,15 +53,22 @@ class MonoCircleButton extends StatelessWidget {
         message: tooltip,
         child: InkWell(
           onTap: onTap,
-          customBorder: const CircleBorder(),
+          customBorder: isPill
+              ? const CircleBorder()
+              : RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(colors.buttonRadius),
+                ),
           child: Container(
             width: size,
             height: size,
             decoration: BoxDecoration(
               color: background,
-              shape: BoxShape.circle,
+              shape: isPill ? BoxShape.circle : BoxShape.rectangle,
+              borderRadius: isPill
+                  ? null
+                  : BorderRadius.circular(colors.buttonRadius),
               border: Border.all(
-                color: filled ? colors.ink : colors.hairline,
+                color: filled ? colors.accent : colors.hairline,
               ),
             ),
             child: Stack(
@@ -76,7 +84,7 @@ class MonoCircleButton extends StatelessWidget {
                       width: 8,
                       height: 8,
                       decoration: BoxDecoration(
-                        color: colors.ink,
+                        color: colors.accent,
                         shape: BoxShape.circle,
                         border: Border.all(color: colors.surface, width: 1.5),
                       ),
@@ -111,11 +119,12 @@ class AppPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<SettingsProvider>().settings;
-    final colors = AppColors.forSettings(settings);
+    // Watching settings rebuilds pages when theme/mode changes; the
+    // coloured backdrop itself is painted by ThemeBackdrop in main.dart.
+    context.watch<SettingsProvider>();
     final content = Padding(padding: padding, child: child);
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: Colors.transparent,
       appBar: title == null
           ? null
           : AppBar(
@@ -191,11 +200,20 @@ class SettingsGroup extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         border: Border.all(color: colors.hairline),
+        boxShadow: colors.dropShadows
+            ? [
+                BoxShadow(
+                  color: colors.ink.withValues(alpha: 0.05),
+                  blurRadius: 12,
+                  offset: const Offset(0, 4),
+                ),
+              ]
+            : null,
       ),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(24),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         child: Column(
           children: [
             for (var i = 0; i < children.length; i++) ...[
@@ -248,7 +266,9 @@ class SettingsRow extends StatelessWidget {
                 height: 34,
                 decoration: BoxDecoration(
                   color: colors.soft,
-                  shape: BoxShape.circle,
+                  borderRadius: BorderRadius.circular(
+                    colors.pillRadius >= 100 ? 999 : colors.buttonRadius,
+                  ),
                   border: Border.all(color: colors.hairline),
                 ),
                 child: Icon(
@@ -313,22 +333,24 @@ class MonoPill extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
       decoration: BoxDecoration(
-        color: filled ? colors.ink : colors.soft,
-        borderRadius: BorderRadius.circular(999),
-        border: Border.all(color: filled ? colors.ink : colors.hairline),
+        color: filled ? colors.accent : colors.accentSoft,
+        borderRadius: BorderRadius.circular(colors.pillRadius),
+        border: Border.all(
+            color: filled ? colors.accent : colors.hairline),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           if (icon != null) ...[
-            Icon(icon, size: 13, color: filled ? colors.surface : colors.ink),
+            Icon(icon,
+                size: 13, color: filled ? colors.onAccent : colors.ink),
             const SizedBox(width: 5),
           ],
           Text(
             label,
             style: theme.textTheme.labelSmall?.copyWith(
-              color: filled ? colors.surface : colors.ink,
-              letterSpacing: 0.6,
+              color: filled ? colors.onAccent : colors.ink,
+              letterSpacing: colors.labelTracking,
             ),
           ),
         ],
@@ -368,7 +390,9 @@ class EmptyState extends StatelessWidget {
               height: 82,
               decoration: BoxDecoration(
                 color: colors.soft,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(
+                  colors.pillRadius >= 100 ? 999 : colors.buttonRadius,
+                ),
                 border: Border.all(color: colors.hairline),
               ),
               child: Icon(icon, size: 32, color: colors.ink),
@@ -413,15 +437,22 @@ class BlurPanel extends StatelessWidget {
     final colors = AppColors.forSettings(
       context.watch<SettingsProvider>().settings,
     );
+    // Graphite's sharp cards win over the legacy large pill radius;
+    // Glass/others keep the caller's (pill/bar) radius.
+    final effectiveRadius =
+        colors.cardRadius < 10 ? colors.cardRadius : radius;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(radius),
+      borderRadius: BorderRadius.circular(effectiveRadius),
       child: BackdropFilter(
-        filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+        filter: ImageFilter.blur(
+          sigmaX: colors.blurSigma,
+          sigmaY: colors.blurSigma,
+        ),
         child: Container(
           padding: padding,
           decoration: BoxDecoration(
             color: colors.nav,
-            borderRadius: BorderRadius.circular(radius),
+            borderRadius: BorderRadius.circular(effectiveRadius),
             border: Border.all(color: colors.hairline),
           ),
           child: child,

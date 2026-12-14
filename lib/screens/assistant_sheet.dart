@@ -82,7 +82,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
 
     return Material(
       color: colors.surface,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+      borderRadius: BorderRadius.vertical(top: Radius.circular(colors.sheetRadius)),
       clipBehavior: Clip.antiAlias,
       child: Padding(
         padding: EdgeInsets.only(bottom: keyboard),
@@ -105,13 +105,13 @@ class _AssistantSheetState extends State<AssistantSheet> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: colors.ink,
+                      color: colors.accent,
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
                       Icons.auto_awesome_rounded,
                       size: 18,
-                      color: colors.surface,
+                      color: colors.onAccent,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -253,21 +253,21 @@ class _Bubble extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         constraints: const BoxConstraints(maxWidth: 520),
         decoration: BoxDecoration(
-          color: fromUser ? colors.ink : colors.background,
+          color: fromUser ? colors.accent : colors.background,
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(18),
-            topRight: const Radius.circular(18),
-            bottomLeft: Radius.circular(fromUser ? 18 : 4),
-            bottomRight: Radius.circular(fromUser ? 4 : 18),
+            topLeft: Radius.circular(colors.cardRadius),
+            topRight: Radius.circular(colors.cardRadius),
+            bottomLeft: Radius.circular(fromUser ? colors.cardRadius : 4),
+            bottomRight: Radius.circular(fromUser ? 4 : colors.cardRadius),
           ),
           border: Border.all(
-            color: fromUser ? colors.ink : colors.hairline,
+            color: fromUser ? colors.accent : colors.hairline,
           ),
         ),
         child: Text(
           text,
           style: theme.textTheme.bodyMedium?.copyWith(
-            color: fromUser ? colors.surface : colors.ink,
+            color: fromUser ? colors.onAccent : colors.ink,
           ),
         ),
       ),

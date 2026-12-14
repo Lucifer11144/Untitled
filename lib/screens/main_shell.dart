@@ -1,22 +1,30 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/data/notifications.dart';
+import '../core/map/map_styles.dart';
 import '../core/models/models.dart';
+import '../core/models/search_place.dart';
+import '../core/services/fuzzy_search.dart';
 import '../core/services/traffic_service.dart';
+import '../core/state/location_provider.dart';
 import '../core/state/map_view_provider.dart';
+import '../core/state/search_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../widgets/untitled_map.dart';
+import 'ar_navigation_screen.dart';
 import 'assistant_sheet.dart';
 import 'device_screen.dart';
-import 'extensions_screen.dart';
-import 'notifications_screen.dart';
-import 'profile_screen.dart';
-import 'search_sheet.dart';
-import 'settings_screen.dart';
 import 'data_sources_screen.dart';
+import 'notifications_screen.dart';
+import 'place_details_sheet.dart';
+import 'profile_screen.dart';
+import 'search_results_sheet.dart';
+import 'settings_screen.dart';
 
 class MainShell extends StatefulWidget {
   const MainShell({super.key});
@@ -26,18 +34,174 @@ class MainShell extends StatefulWidget {
 }
 
 class _MainShellState extends State<MainShell> {
+  final _searchController = TextEditingController();
+  Timer? _debounce;
+  LocationProvider? _location;
+  String? _lastNotice;
+
   @override
   void initState() {
     super.initState();
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      final layout =
-          MapLayout.fromId(context.read<SettingsProvider>().settings.mapLayout);
-      if (layout == MapLayout.traffic) {
-        context
-            .read<MapViewProvider>()
-            .loadTraffic(context.read<TomTomTrafficService>());
-      }
+    _searchController.addListener(() {
+      if (mounted) setState(() {});
     });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final layout = MapLayout.fromId(
+        context.read<SettingsProvider>().settings.mapLayout,
+      );
+      if (layout == MapLayout.traffic) {
+        context.read<MapViewProvider>().loadTraffic(
+          context.read<TomTomTrafficService>(),
+        );
+      }
+      final map = context.read<MapViewProvider>();
+      final location = context.read<LocationProvider>();
+      _location = location;
+      location.onFixApplied = (fix) {
+        if (location.following || location.state == LocationUiState.locating) {
+          map.requestFlyTo(fix.latitude, fix.longitude, zoom: 15.5);
+        }
+      };
+      location.addListener(_onLocationChanged);
+      // One-shot GPS locate on launch: centre + puck when granted,
+      // non-intrusive notice (with retry) when denied.
+      location.initialLocate();
+    });
+  }
+
+  void _onLocationChanged() {
+    final notice = _location?.notice;
+    if (notice != null && notice != _lastNotice && mounted) {
+      _lastNotice = notice;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(notice),
+            action: SnackBarAction(
+              label: 'Retry',
+              onPressed: () => _location?.locateMe(),
+            ),
+          ),
+        );
+    }
+  }
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _location?.removeListener(_onLocationChanged);
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    _debounce?.cancel();
+    if (value.trim().isEmpty) {
+      context.read<SearchProvider>().clear();
+      return;
+    }
+    _debounce = Timer(const Duration(milliseconds: 300), () {
+      if (!mounted) return;
+      context.read<SearchProvider>().onQueryChanged(value);
+    });
+  }
+
+  Place _toLegacy(SearchPlace place) => Place(
+    name: place.name,
+    subtitle: place.subtitle,
+    category: place.categoryLabel,
+    latitude: place.latitude,
+    longitude: place.longitude,
+    accessibility: [
+      if (place.cuisine.isNotEmpty) place.cuisine,
+      if (place.brand.isNotEmpty) place.brand,
+    ],
+  );
+
+  String _pinKey(Place place) =>
+      '${place.latitude.toStringAsFixed(5)},${place.longitude.toStringAsFixed(5)}|${place.name}';
+
+  void _chooseSearchPlace(SearchPlace place) {
+    final map = context.read<MapViewProvider>();
+    final legacy = _toLegacy(place);
+    map.showSearchPins([legacy], selectedKey: _pinKey(legacy));
+    map.requestFlyTo(place.latitude, place.longitude, zoom: 15.8);
+    context.read<SearchProvider>().recordSeen(place);
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+    context.read<SearchProvider>().clear();
+    if (context.mounted) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => PlaceDetailsSheet(place: place),
+      );
+    }
+  }
+
+  void _chooseIntentResults(List<SearchPlace> places) {
+    if (places.isEmpty) return;
+    final map = context.read<MapViewProvider>();
+    final search = context.read<SearchProvider>();
+    final query = search.lastQuery;
+    final pins = places.take(15).map(_toLegacy).toList();
+    map.showSearchPins(pins);
+    for (final p in places.take(15)) {
+      search.recordSeen(p);
+    }
+    if (places.length == 1) {
+      _chooseSearchPlace(places.first);
+      return;
+    }
+    final bounds = boundsFor(places.take(15).toList());
+    map.requestFitBounds(bounds.south, bounds.west, bounds.north, bounds.east);
+    _searchController.clear();
+    FocusScope.of(context).unfocus();
+    search.clear();
+    if (context.mounted) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => SearchResultsSheet(
+          query: query,
+          results: places.take(15).toList(),
+          onChoose: _chooseSearchPlace,
+        ),
+      );
+    }
+  }
+
+  void _submitSearch() {
+    final search = context.read<SearchProvider>();
+    if (search.intent != null && search.results.length > 1) {
+      _chooseIntentResults(search.results);
+    } else if (search.results.isNotEmpty) {
+      _chooseSearchPlace(search.results.first);
+    }
+  }
+
+  /// Re-runs the last query at the current camera centre ("Search this area").
+  void _searchThisArea() {
+    final search = context.read<SearchProvider>();
+    final center = search.lastCenter;
+    if (center == null) return;
+    FocusScope.of(context).unfocus();
+    context.read<SearchProvider>().searchHere(center.lat, center.lon);
+  }
+
+  bool _showAreaPill(SearchProvider search, MapViewProvider map) {
+    if (search.lastQuery.isEmpty || search.lastCenter == null) return false;
+    if (search.hasQuery) return false; // dropdown is active instead
+    return haversineMeters(
+          search.lastCenter!.lat,
+          search.lastCenter!.lon,
+          map.cameraCenterLat,
+          map.cameraCenterLng,
+        ) >
+        250;
   }
 
   void _selectLayout(MapLayout layout) {
@@ -45,9 +209,9 @@ class _MainShellState extends State<MainShell> {
     settings.setMapLayout(layout.name);
     Navigator.of(context).pop();
     if (layout == MapLayout.traffic) {
-      context
-          .read<MapViewProvider>()
-          .loadTraffic(context.read<TomTomTrafficService>());
+      context.read<MapViewProvider>().loadTraffic(
+        context.read<TomTomTrafficService>(),
+      );
     }
   }
 
@@ -61,20 +225,45 @@ class _MainShellState extends State<MainShell> {
         final current = MapLayout.fromId(settings.settings.mapLayout);
         return SafeArea(
           top: false,
-          child: Padding(
+          child: SingleChildScrollView(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Map layout', style: Theme.of(context).textTheme.headlineMedium),
+                Text(
+                  'Map style',
+                  style: Theme.of(context).textTheme.headlineMedium,
+                ),
                 const SizedBox(height: 6),
                 Text(
-                  'Every layout stays keyless except live traffic.',
+                  'Auto follows your light or dark mode. Everything stays '
+                  'keyless except live traffic.',
                   style: Theme.of(context).textTheme.bodySmall,
                 ),
                 const SizedBox(height: 16),
-                for (final layout in MapLayout.values) ...[
+                const _LayerSectionLabel('Street styles'),
+                for (final layout in MapLayout.streetStyles) ...[
+                  _LayoutOption(
+                    layout: layout,
+                    selected: layout == current,
+                    onTap: () => _selectLayout(layout),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 8),
+                const _LayerSectionLabel('Imagery'),
+                for (final layout in MapLayout.imagery) ...[
+                  _LayoutOption(
+                    layout: layout,
+                    selected: layout == current,
+                    onTap: () => _selectLayout(layout),
+                  ),
+                  const SizedBox(height: 8),
+                ],
+                const SizedBox(height: 8),
+                const _LayerSectionLabel('Overlays'),
+                for (final layout in MapLayout.overlays) ...[
                   _LayoutOption(
                     layout: layout,
                     selected: layout == current,
@@ -90,18 +279,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  void _openSearch() {
-    showModalBottomSheet<void>(
-      context: context,
-      isScrollControlled: true,
-      showDragHandle: false,
-      builder: (_) => const FractionallySizedBox(
-        heightFactor: 0.94,
-        child: SearchSheet(),
-      ),
-    );
-  }
-
   void _openAssistant() {
     showModalBottomSheet<void>(
       context: context,
@@ -112,6 +289,11 @@ class _MainShellState extends State<MainShell> {
         child: AssistantSheet(),
       ),
     );
+  }
+
+  /// Pushes the live AR navigation screen.
+  void _openARNavigation() {
+    _push(const ARNavigationScreen());
   }
 
   void _push(Widget page) {
@@ -125,6 +307,8 @@ class _MainShellState extends State<MainShell> {
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
     final map = context.watch<MapViewProvider>();
+    final location = context.watch<LocationProvider>();
+    final search = context.watch<SearchProvider>();
     final layout = MapLayout.fromId(settings.mapLayout);
     final unread = appNotifications
         .where((item) => !settings.readNotificationIds.contains(item.id))
@@ -132,7 +316,7 @@ class _MainShellState extends State<MainShell> {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(
@@ -141,8 +325,18 @@ class _MainShellState extends State<MainShell> {
               route: map.route,
               destination: map.destination,
               incidents: layout == MapLayout.traffic ? map.incidents : const [],
-              trafficKey:
-                  layout == MapLayout.traffic ? map.trafficKey : null,
+              trafficKey: layout == MapLayout.traffic ? map.trafficKey : null,
+              userLocation: location.fix,
+              searchPins: map.searchPins,
+              selectedSearchPinKey: map.selectedSearchPinKey,
+              onSearchPinTap: (place) {
+                map.selectSearchPin(_pinKey(place));
+                map.requestFlyTo(place.latitude, place.longitude, zoom: 15.8);
+              },
+              flyToRequest: map.flyToRequest,
+              fitBoundsRequest: map.fitBoundsRequest,
+              onUserPan: location.userPanned,
+              onCameraCenter: (lat, lng) => map.setCameraCenter(lat, lng),
             ),
           ),
           Positioned.fill(
@@ -207,63 +401,94 @@ class _MainShellState extends State<MainShell> {
                   ),
                   const SizedBox(height: 12),
                   Semantics(
-                    button: true,
                     label: 'Search places and routes',
-                    child: Material(
-                      color: Colors.transparent,
-                      child: InkWell(
-                        onTap: _openSearch,
+                    textField: true,
+                    child: Container(
+                      height: 56,
+                      padding: const EdgeInsets.symmetric(horizontal: 18),
+                      decoration: BoxDecoration(
+                        // Appearance-synced: translucent nav/surface token
+                        // (frosted in Glass, cream in Hive Light, obsidian
+                        // in Graphite Dark, …) instead of a fixed dark fill.
+                        color: colors.nav,
                         borderRadius: BorderRadius.circular(999),
-                        child: Container(
-                          height: 56,
-                          padding: const EdgeInsets.symmetric(horizontal: 18),
-                          decoration: BoxDecoration(
-                            color: colors.surface.withValues(alpha: 0.94),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(color: colors.hairline),
-                            boxShadow: [
-                              BoxShadow(
-                                color: colors.ink.withValues(alpha: 0.08),
-                                blurRadius: 24,
-                                offset: const Offset(0, 8),
-                              ),
-                            ],
+                        border: Border.all(color: colors.hairline),
+                        boxShadow: colors.dropShadows
+                            ? [
+                                BoxShadow(
+                                  color: colors.ink.withValues(alpha: 0.18),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 8),
+                                ),
+                              ]
+                            : null,
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.search_rounded,
+                            size: 21,
+                            color: colors.muted,
                           ),
-                          child: Row(
-                            children: [
-                              Icon(Icons.search_rounded,
-                                  size: 21, color: colors.ink),
-                              const SizedBox(width: 12),
-                              Expanded(
-                                child: Text(
-                                  'Search places, routes, quiet corners',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: theme.textTheme.bodyMedium?.copyWith(
-                                    color: colors.muted,
-                                  ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: TextField(
+                              controller: _searchController,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                color: colors.ink,
+                              ),
+                              cursorColor: colors.accent,
+                              textInputAction: TextInputAction.search,
+                              onChanged: _onSearchChanged,
+                              onSubmitted: (_) => _submitSearch(),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                filled: false,
+                                hintText: 'Search places, shops, neighborhoods',
+                                hintStyle: theme.textTheme.bodyMedium?.copyWith(
+                                  color: colors.muted,
                                 ),
                               ),
-                              Container(
-                                width: 28,
-                                height: 28,
-                                decoration: BoxDecoration(
-                                  color: colors.soft,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(color: colors.hairline),
-                                ),
-                                child: Icon(
-                                  Icons.arrow_forward_rounded,
-                                  size: 15,
-                                  color: colors.ink,
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                        ),
+                          if (_searchController.text.isNotEmpty)
+                            IconButton(
+                              tooltip: 'Clear search',
+                              visualDensity: VisualDensity.compact,
+                              onPressed: () {
+                                _searchController.clear();
+                                context.read<SearchProvider>().clear();
+                              },
+                              icon: Icon(
+                                Icons.close_rounded,
+                                size: 18,
+                                color: colors.muted,
+                              ),
+                            )
+                          else
+                            Icon(
+                              Icons.arrow_forward_rounded,
+                              size: 16,
+                              color: colors.muted,
+                            ),
+                        ],
                       ),
                     ),
                   ),
+                  if (_showAreaPill(search, map))
+                    _AreaSearchPill(
+                      query: search.lastQuery,
+                      onTap: _searchThisArea,
+                    ),
+                  if (search.hasQuery)
+                    _SearchDropdown(
+                      search: search,
+                      onChoose: _chooseSearchPlace,
+                      onChooseIntent: _chooseIntentResults,
+                    ),
                 ],
               ),
             ),
@@ -299,9 +524,15 @@ class _MainShellState extends State<MainShell> {
             bottom: 132 + bottomInset,
             child: Column(
               children: [
+                _LocateButton(
+                  state: location.state,
+                  following: location.following,
+                  onTap: location.locateMe,
+                ),
+                const SizedBox(height: 10),
                 MonoCircleButton(
                   icon: Icons.layers_outlined,
-                  tooltip: 'Map layout: ${layout.label}',
+                  tooltip: 'Map style: ${layout.label}',
                   onTap: _openLayers,
                 ),
               ],
@@ -334,13 +565,386 @@ class _MainShellState extends State<MainShell> {
                     onTap: () => _push(const ProfileScreen()),
                   ),
                   _NavItem(
-                    icon: Icons.extension_outlined,
-                    label: 'Extensions',
-                    onTap: () => _push(const ExtensionsScreen()),
+                    icon: Icons.view_in_ar_rounded,
+                    label: 'AR Nav',
+                    onTap: _openARNavigation,
                   ),
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 44×44 current-location button: idle crosshair, spinning while
+/// locating, cyan-highlighted while following the user's GPS.
+class _LocateButton extends StatelessWidget {
+  const _LocateButton({
+    required this.state,
+    required this.following,
+    required this.onTap,
+  });
+
+  final LocationUiState state;
+  final bool following;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>().settings;
+    final colors = AppColors.forSettings(settings);
+    final locating = state == LocationUiState.locating;
+    final centered = following && state == LocationUiState.following;
+    return Semantics(
+      button: true,
+      label: locating
+          ? 'Locating'
+          : centered
+          ? 'Centered on your location'
+          : 'Current location',
+      child: Tooltip(
+        message: 'Current location',
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(999),
+            child: Container(
+              width: 44,
+              height: 44,
+              decoration: BoxDecoration(
+                // Appearance-synced surface (translucent in Glass/Hive,
+                // flat in Graphite) instead of a fixed dark fill.
+                color: centered ? colors.accent : colors.nav,
+                shape: colors.pillRadius >= 100
+                    ? BoxShape.circle
+                    : BoxShape.rectangle,
+                borderRadius: colors.pillRadius >= 100
+                    ? null
+                    : BorderRadius.circular(colors.buttonRadius),
+                border: Border.all(color: colors.hairline),
+                boxShadow: colors.dropShadows
+                    ? [
+                        BoxShadow(
+                          color: colors.ink.withValues(alpha: 0.25),
+                          blurRadius: 12,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Center(
+                child: locating
+                    ? SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2.2,
+                          color: colors.accent,
+                        ),
+                      )
+                    : Icon(
+                        centered
+                            ? Icons.my_location_rounded
+                            : Icons.gps_not_fixed_rounded,
+                        size: 21,
+                        color: centered ? colors.onAccent : colors.ink,
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating hybrid-search suggestions: corrected-spelling hint pill,
+/// category-intent shortcut, then ranked nearby-first results.
+class _SearchDropdown extends StatelessWidget {
+  const _SearchDropdown({
+    required this.search,
+    required this.onChoose,
+    required this.onChooseIntent,
+  });
+
+  final SearchProvider search;
+  final ValueChanged<SearchPlace> onChoose;
+  final ValueChanged<List<SearchPlace>> onChooseIntent;
+
+  IconData _iconFor(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('coffee') || c.contains('cafe')) {
+      return Icons.local_cafe_rounded;
+    }
+    if (c.contains('fuel') || c.contains('charging')) {
+      return Icons.local_gas_station_rounded;
+    }
+    if (c.contains('pharmacy') || c.contains('hospital')) {
+      return Icons.local_pharmacy_rounded;
+    }
+    if (c.contains('park') || c.contains('garden')) {
+      return Icons.park_rounded;
+    }
+    if (c.contains('food') ||
+        c.contains('restaurant') ||
+        c.contains('bakery')) {
+      return Icons.restaurant_rounded;
+    }
+    if (c.contains('shop') ||
+        c.contains('supermarket') ||
+        c.contains('convenience')) {
+      return Icons.shopping_bag_rounded;
+    }
+    if (c.contains('atm') || c.contains('bank')) {
+      return Icons.local_atm_rounded;
+    }
+    if (c.contains('museum') ||
+        c.contains('gallery') ||
+        c.contains('culture')) {
+      return Icons.museum_rounded;
+    }
+    return Icons.place_rounded;
+  }
+
+  IconData _intentIcon(SearchIntent intent) => switch (intent) {
+    SearchIntent.coffee => Icons.local_cafe_rounded,
+    SearchIntent.food => Icons.restaurant_rounded,
+    SearchIntent.pharmacy => Icons.local_pharmacy_rounded,
+    SearchIntent.grocery => Icons.shopping_cart_rounded,
+    SearchIntent.fuel => Icons.local_gas_station_rounded,
+    SearchIntent.atm => Icons.local_atm_rounded,
+    SearchIntent.parks => Icons.park_rounded,
+    SearchIntent.gym => Icons.fitness_center_rounded,
+    SearchIntent.salon => Icons.content_cut_rounded,
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>().settings;
+    final colors = AppColors.forSettings(settings);
+    final theme = Theme.of(context);
+    final intent = search.intent;
+
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      constraints: const BoxConstraints(maxHeight: 340),
+      decoration: BoxDecoration(
+        color: colors.surface,
+        borderRadius: BorderRadius.circular(colors.cardRadius),
+        border: Border.all(color: colors.hairline),
+        boxShadow: [
+          BoxShadow(
+            color: colors.ink.withValues(alpha: 0.22),
+            blurRadius: 24,
+            offset: const Offset(0, 12),
+          ),
+        ],
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (search.correctedHint != null)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.accentSoft,
+                    borderRadius: BorderRadius.circular(999),
+                    border: Border.all(color: colors.hairline),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.spellcheck_rounded,
+                        size: 14,
+                        color: colors.ink,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        search.correctedHint!,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.ink,
+                          letterSpacing: 0.2,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          if (intent != null)
+            InkWell(
+              onTap: () => onChooseIntent(search.results),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+                child: Row(
+                  children: [
+                    Icon(_intentIcon(intent), size: 19, color: colors.accent),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'All nearby ${intent.label} places',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: colors.accent,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 17,
+                      color: colors.muted,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          if (intent != null) const Hairline(indent: 14),
+          Flexible(
+            child: search.loading && search.results.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Row(
+                      children: [
+                        SizedBox(
+                          width: 16,
+                          height: 16,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.ink,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Text(
+                          'Searching nearby…',
+                          style: theme.textTheme.bodySmall,
+                        ),
+                      ],
+                    ),
+                  )
+                : search.results.isEmpty
+                ? Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Text(
+                      'No matches yet — try a street, shop, or category like “coffee”.',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  )
+                : ListView.separated(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    itemCount: search.results.length,
+                    separatorBuilder: (_, _) => const Hairline(indent: 56),
+                    itemBuilder: (context, index) {
+                      final place = search.results[index];
+                      return InkWell(
+                        onTap: () => onChoose(place),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 36,
+                                height: 36,
+                                decoration: BoxDecoration(
+                                  color: colors.accentSoft,
+                                  borderRadius: BorderRadius.circular(
+                                    colors.pillRadius >= 100
+                                        ? 999
+                                        : colors.buttonRadius,
+                                  ),
+                                  border: Border.all(color: colors.hairline),
+                                ),
+                                child: Icon(
+                                  _iconFor(place.categoryLabel),
+                                  size: 18,
+                                  color: colors.ink,
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: Text(
+                                            place.name,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: theme.textTheme.titleMedium,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        MonoPill(label: place.categoryLabel),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      place.subtitle.isNotEmpty
+                                          ? place.subtitle
+                                          : place.categoryLabel,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: theme.textTheme.bodySmall,
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Column(
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  if (place.distanceLabel.isNotEmpty)
+                                    Text(
+                                      place.distanceLabel,
+                                      style: theme.textTheme.labelSmall
+                                          ?.copyWith(
+                                            color: colors.ink,
+                                            letterSpacing: 0.2,
+                                          ),
+                                    ),
+                                  if (place.avgRating != null &&
+                                      place.reviewCount > 0)
+                                    Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          Icons.star_rounded,
+                                          size: 13,
+                                          color: colors.accent,
+                                        ),
+                                        const SizedBox(width: 2),
+                                        Text(
+                                          '${place.avgRating!.toStringAsFixed(1)} (${place.reviewCount})',
+                                          style: theme.textTheme.bodySmall,
+                                        ),
+                                      ],
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    },
+                  ),
           ),
         ],
       ),
@@ -369,7 +973,7 @@ class _NavItem extends StatelessWidget {
       label: label,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
           child: Column(
@@ -389,12 +993,57 @@ class _NavItem extends StatelessWidget {
               Text(
                 label,
                 style: theme.textTheme.labelSmall?.copyWith(
-                  letterSpacing: 0.3,
+                  letterSpacing: colors.labelTracking,
                   fontSize: 10,
                 ),
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Floating pill: re-runs the last query at the current camera centre.
+class _AreaSearchPill extends StatelessWidget {
+  const _AreaSearchPill({required this.query, required this.onTap});
+
+  final String query;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.forSettings(
+      context.watch<SettingsProvider>().settings,
+    );
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(999),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: colors.accentSoft,
+          borderRadius: BorderRadius.circular(999),
+          border: Border.all(color: colors.hairline),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.refresh_rounded, size: 16, color: colors.ink),
+            const SizedBox(width: 6),
+            Text(
+              'Search this area',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: colors.ink, fontWeight: FontWeight.w600),
+            ),
+            const SizedBox(width: 4),
+            Text(
+              '“$query”',
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: colors.muted),
+            ),
+          ],
         ),
       ),
     );
@@ -417,25 +1066,26 @@ class _LayoutOption extends StatelessWidget {
     final settings = context.watch<SettingsProvider>().settings;
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
+    final style = MapTileStyle.forLayout(layout, theme.brightness);
     return InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(18),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: selected ? colors.ink : colors.surface,
+          color: selected ? colors.accent : colors.surface,
           borderRadius: BorderRadius.circular(18),
           border: Border.all(
-            color: selected ? colors.ink : colors.hairline,
+            color: selected ? colors.accent : colors.hairline,
             width: selected ? 1.5 : 1,
           ),
         ),
         child: Row(
           children: [
-            Icon(
-              _iconFor(layout),
-              size: 20,
-              color: selected ? colors.surface : colors.ink,
+            _StyleSwatch(
+              tones: style.swatch,
+              selected: selected,
+              colors: colors,
             ),
             const SizedBox(width: 14),
             Expanded(
@@ -445,34 +1095,84 @@ class _LayoutOption extends StatelessWidget {
                   Text(
                     layout.label,
                     style: theme.textTheme.titleMedium?.copyWith(
-                      color: selected ? colors.surface : colors.ink,
+                      color: selected ? colors.onAccent : colors.ink,
                     ),
                   ),
                   const SizedBox(height: 2),
                   Text(
                     layout.description,
                     style: theme.textTheme.bodySmall?.copyWith(
-                      color: selected ? colors.surface : colors.muted,
+                      color: selected ? colors.onAccent : colors.muted,
                     ),
                   ),
                 ],
               ),
             ),
             if (selected)
-              Icon(Icons.check_rounded, size: 20, color: colors.surface),
+              Icon(Icons.check_rounded, size: 20, color: colors.onAccent),
           ],
         ),
       ),
     );
   }
+}
 
-  IconData _iconFor(MapLayout layout) => switch (layout) {
-        MapLayout.ink => Icons.map_outlined,
-        MapLayout.satellite => Icons.satellite_alt_outlined,
-        MapLayout.terrain => Icons.terrain_rounded,
-        MapLayout.transit => Icons.directions_transit_rounded,
-        MapLayout.traffic => Icons.traffic_rounded,
-      };
+/// Small colour chip previewing a tile style, so layouts are recognisable
+/// before the user taps one.
+class _StyleSwatch extends StatelessWidget {
+  const _StyleSwatch({
+    required this.tones,
+    required this.selected,
+    required this.colors,
+  });
+
+  final List<Color> tones;
+  final bool selected;
+  final AppColors colors;
+
+  @override
+  Widget build(BuildContext context) {
+    final gradient = tones.length >= 2 ? tones : [tones.first, tones.first];
+    return Container(
+      width: 40,
+      height: 40,
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: gradient,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(
+          color: selected
+              ? colors.onAccent.withValues(alpha: 0.55)
+              : colors.hairline,
+        ),
+      ),
+    );
+  }
+}
+
+class _LayerSectionLabel extends StatelessWidget {
+  const _LayerSectionLabel(this.label);
+
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>().settings;
+    final colors = AppColors.forSettings(settings);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Text(
+        label.toUpperCase(),
+        style: Theme.of(context).textTheme.labelSmall?.copyWith(
+          color: colors.muted,
+          letterSpacing: colors.labelTracking,
+        ),
+      ),
+    );
+  }
 }
 
 class _TrafficBanner extends StatelessWidget {
@@ -519,9 +1219,7 @@ class _TrafficBanner extends StatelessWidget {
                 )
               else
                 Icon(
-                  configured
-                      ? Icons.traffic_rounded
-                      : Icons.key_off_rounded,
+                  configured ? Icons.traffic_rounded : Icons.key_off_rounded,
                   size: 18,
                   color: colors.ink,
                 ),
@@ -533,14 +1231,11 @@ class _TrafficBanner extends StatelessWidget {
                       : (message ?? 'Live traffic is ready.'),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: colors.ink,
-                  ),
+                  style: theme.textTheme.bodySmall?.copyWith(color: colors.ink),
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(Icons.chevron_right_rounded,
-                  size: 18, color: colors.muted),
+              Icon(Icons.chevron_right_rounded, size: 18, color: colors.muted),
             ],
           ),
         ),
@@ -575,7 +1270,7 @@ class _RouteCard extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
       decoration: BoxDecoration(
         color: colors.surface,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         border: Border.all(color: colors.hairline),
         boxShadow: [
           BoxShadow(

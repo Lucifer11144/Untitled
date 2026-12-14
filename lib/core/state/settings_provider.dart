@@ -85,23 +85,21 @@ class SettingsProvider extends ChangeNotifier {
   }
 
   void setThemeMode(String mode) {
-    update((settings) => settings.themeMode = mode);
+    update((settings) =>
+        settings.themeMode = mode == 'dark' ? 'dark' : 'light');
   }
+
+  void setThemeId(String themeId) {
+    update((settings) => settings.themeId =
+        AppThemeId.fromId(themeId).id);
+  }
+
+  bool get isDark => _settings.themeMode == 'dark';
+
+  AppThemeId get themeId => AppThemeId.fromId(_settings.themeId);
 
   void setMapLayout(String layout) {
     update((settings) => settings.mapLayout = layout);
-  }
-
-  void setColorOverride(String token, Color color) {
-    update((settings) => settings.colorOverrides[token] = color.toARGB32());
-  }
-
-  void clearColorOverride(String token) {
-    update((settings) => settings.colorOverrides.remove(token));
-  }
-
-  void resetColors() {
-    update((settings) => settings.colorOverrides.clear());
   }
 
   void applyRecommendations(Set<String> keys) {

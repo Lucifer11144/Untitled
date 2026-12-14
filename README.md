@@ -18,15 +18,19 @@
 ## Overview
 
 untitled is a minimalist, accessibility-first Flutter map app with a strict
-monochrome default palette and a single serif typeface (Source Serif 4).
-It is designed to be calm and legible: square colour swatches let you tint
-semantic colour tokens, and a single reset returns everything to monochrome.
+four themes in Light and Dark variants - **Hive**, **Bloom**, **Glass**,
+and **Graphite** - selected from a clean Appearance screen with only a
+Mode toggle (Light/Dark) and a theme selector. The choice persists locally
+and defaults to Graphite (Dark) on first launch.
 
 Highlights:
 
-- **Map layouts** — Ink (streets), Satellite (EOxCloudless keyless),
-  Terrain (OpenTopoMap), Transit (stations/lines), and Traffic
-  (TomTom flow + incidents when a key is configured).
+- **Map styles** — Street styles: Ink (monochrome), Blueprint (cobalt on
+  navy), Paper (soft light canvas), Midnight (dark canvas), Streets (full
+  colour OSM), and Auto (follows Light/Dark). Imagery: Satellite
+  (EOxCloudless keyless) and Terrain (OpenTopoMap). Overlays: Transit
+  (stations/lines) and Traffic (TomTom flow + incidents when a key is
+  configured). Every style except live traffic is keyless.
 - **Accessibility-first settings** — text scale, bold text, high contrast,
   reduced motion, screen-reader hints, large targets, one-handed mode,
   voice/visual guidance, and accessible (step-free) routing preferences.
@@ -43,7 +47,7 @@ Highlights:
 - **Auth** — email/password (Firebase on Android/iOS, local-session fallback
   on desktop/web). Google and GitHub buttons gracefully show
   **“Not configured”** until OAuth credentials are supplied.
-- **Settings** — Appearance (square colour bars per token), Accessibility,
+- **Settings** — Appearance (Light/Dark mode + Hive/Bloom/Glass/Graphite themes), Accessibility,
   AI Assistant, Storage, Map data, Notifications, About, Updates,
   Community (Beta — links to GitHub), Report a problem, and an
   Android Auto “coming soon” placeholder.
@@ -54,12 +58,13 @@ This is **v0.1.0-beta** — an initial public beta, not a stable release.
 
 Implemented and working (web/debug verified):
 
-- Monochrome theme system with light/dark/high-contrast and per-token
-  colour overrides (square swatches + “Reset to monochrome”).
+- Hive / Bloom / Glass / Graphite themes × Light/Dark (persisted;
+  Graphite Dark by default), plus the high-contrast accessibility override.
 - Login / create-account flow, skip-to-onboarding, 13-question onboarding
   with recommendations, and settings persistence.
 - Map shell (search, layers switch, translucent bottom nav: AI · Device ·
-  Profile · Extensions), Ink/Satellite/Terrain/Transit layouts in grayscale.
+  Profile · Extensions), six street styles plus Satellite/Terrain/Transit
+  layouts (tile-only colour filters; markers and pins keep true colour).
 - Search sheet with travel profiles, preview/live route card, and
   Traffic layout notice state (no key → clean notice, no fabricated data).
 - Assistant sheet with built-in on-device guidance; optional cloud keys.
@@ -106,13 +111,14 @@ lib/
   main.dart                  app bootstrap, providers, theme/text scaling
   core/
     config/app_config.dart   compile-time config, beta + repo links, keys
+    map/map_styles.dart      keyless tile styles, colour filters, swatches
     state/                   settings, auth, map-view providers
-    theme/app_theme.dart     monochrome tokens (light/dark/high-contrast)
+    theme/app_themes.dart  centralized Hive/Bloom/Glass/Graphite tokens (x Light/Dark)
     services/                routing (ORS), traffic (TomTom), AI, search,
                              secret store, storage, feedback, model manager
-    widgets/common.dart      shared monochrome widgets
+    widgets/common.dart      shared theme-aware widgets
   screens/                   login, onboarding, map shell, settings, …
-  widgets/untitled_map.dart  flutter_map layouts (grayscale tiles)
+  widgets/untitled_map.dart  flutter_map shell, GPS puck, search pins
 test/                        login, onboarding/theme, settings, search tests
 ```
 
@@ -141,6 +147,8 @@ No analytics or advertising SDKs are included.
 
 ## Licence & attributions
 
-Map data © OpenStreetMap contributors. Satellite: EOxCloudless by EOX IT
-Services GmbH (modified Copernicus Sentinel data 2025), CC BY-NC-SA 4.0.
-Terrain: OpenTopoMap (CC-BY-SA). See the in-app About screen for full credits.
+Map data © OpenStreetMap contributors. Light/dark canvases: Esri canvas
+basemaps (Esri, HERE, Garmin, © OpenStreetMap contributors). Satellite:
+EOxCloudless by EOX IT Services GmbH (modified Copernicus Sentinel data 2025),
+CC BY-NC-SA 4.0. Terrain: OpenTopoMap (CC-BY-SA). See the in-app About screen
+for full credits.

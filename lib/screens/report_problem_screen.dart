@@ -254,7 +254,7 @@ class _CategoryChip extends StatelessWidget {
         child: Text(
           label,
           style: theme.textTheme.labelMedium?.copyWith(
-            color: selected ? colors.surface : colors.ink,
+            color: selected ? colors.onAccent : colors.ink,
           ),
         ),
       ),

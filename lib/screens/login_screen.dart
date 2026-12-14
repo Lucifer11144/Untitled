@@ -86,7 +86,7 @@ class _LoginScreenState extends State<LoginScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: Colors.transparent,
       body: Stack(
         children: [
           Positioned.fill(
@@ -285,7 +285,7 @@ class _FormPanel extends StatelessWidget {
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: colors.surface.withValues(alpha: 0.82),
-        borderRadius: BorderRadius.circular(28),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         border: Border.all(color: colors.hairline),
       ),
       child: Form(

@@ -65,7 +65,7 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
             padding: const EdgeInsets.all(20),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Column(
@@ -77,13 +77,13 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: colors.ink,
+                        color: colors.accent,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.system_update_alt_rounded,
                         size: 21,
-                        color: colors.surface,
+                        color: colors.onAccent,
                       ),
                     ),
                     const SizedBox(width: 13),

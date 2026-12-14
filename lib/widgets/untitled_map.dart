@@ -1,16 +1,24 @@
+import 'dart:math' as math;
+import 'dart:ui' as ui show Paint, Path, PaintingStyle;
+
 import 'package:flutter_map/flutter_map.dart';
 import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/config/app_config.dart';
+import '../core/map/map_styles.dart';
 import '../core/models/models.dart';
+import '../core/services/location_service.dart';
 import '../core/state/map_view_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 
-/// A keyless, monochrome map. Tiles are rendered through a grayscale filter so
-/// the map never competes with the app's typography.
+/// A keyless map with selectable styles: Ink and Blueprint tint the tiles
+/// through filters, while Paper, Midnight, Streets and the imagery bases keep
+/// their provider colours.
+///
+/// Also renders the live GPS puck, drops search-result pins, and animates
+/// fly-to / fit-bounds camera requests from [MapViewProvider].
 class UntitledMap extends StatefulWidget {
   const UntitledMap({
     super.key,
@@ -19,6 +27,14 @@ class UntitledMap extends StatefulWidget {
     this.destination,
     this.incidents = const [],
     this.trafficKey,
+    this.userLocation,
+    this.searchPins = const [],
+    this.selectedSearchPinKey,
+    this.onSearchPinTap,
+    this.flyToRequest,
+    this.fitBoundsRequest,
+    this.onUserPan,
+    this.onCameraCenter,
   });
 
   final MapLayout layout;
@@ -26,24 +42,146 @@ class UntitledMap extends StatefulWidget {
   final Place? destination;
   final List<TrafficIncident> incidents;
   final String? trafficKey;
+  final LocationFix? userLocation;
+  final List<Place> searchPins;
+  final String? selectedSearchPinKey;
+  final ValueChanged<Place>? onSearchPinTap;
+  final ({double lat, double lng, double zoom, int seq})? flyToRequest;
+  final ({double south, double west, double north, double east, int seq})?
+  fitBoundsRequest;
+
+  /// Fired when the user drags the map (used to cancel GPS following).
+  final VoidCallback? onUserPan;
+
+  /// Reports the camera centre for location-biased search fallback.
+  final void Function(double lat, double lng)? onCameraCenter;
 
   @override
   State<UntitledMap> createState() => _UntitledMapState();
 }
 
-class _UntitledMapState extends State<UntitledMap> {
+class _UntitledMapState extends State<UntitledMap>
+    with SingleTickerProviderStateMixin {
   final MapController _controller = MapController();
   static const _origin = LatLng(51.5074, -0.1278);
+
+  late final AnimationController _glide = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  )..addListener(_onGlideTick);
+
+  LatLng? _glideFrom;
+  LatLng? _glideTo;
+  double _glideFromZoom = 13.4;
+  double _glideToZoom = 15.5;
+  bool _glideActive = false;
+
+  @override
+  void dispose() {
+    _glide.dispose();
+    super.dispose();
+  }
+
+  void _onGlideTick() {
+    if (!_glideActive || !mounted) return;
+    final from = _glideFrom;
+    final to = _glideTo;
+    if (from == null || to == null) return;
+    final t = Curves.easeInOut.transform(_glide.value);
+    try {
+      _controller.move(
+        LatLng(
+          from.latitude + (to.latitude - from.latitude) * t,
+          from.longitude + (to.longitude - from.longitude) * t,
+        ),
+        _glideFromZoom + (_glideToZoom - _glideFromZoom) * t,
+      );
+    } catch (_) {
+      // Controller not attached yet.
+    }
+    if (_glide.isCompleted) _glideActive = false;
+  }
+
+  void _animateTo(double lat, double lng, double zoom) {
+    LatLng current;
+    double currentZoom;
+    try {
+      current = _controller.camera.center;
+      currentZoom = _controller.camera.zoom;
+    } catch (_) {
+      current = _origin;
+      currentZoom = zoom;
+    }
+    _glideFrom = current;
+    _glideTo = LatLng(lat, lng);
+    _glideFromZoom = currentZoom;
+    _glideToZoom = zoom;
+    _glideActive = true;
+    _glide.forward(from: 0);
+  }
 
   @override
   void didUpdateWidget(covariant UntitledMap oldWidget) {
     super.didUpdateWidget(oldWidget);
+    if (widget.flyToRequest != null &&
+        oldWidget.flyToRequest?.seq != widget.flyToRequest!.seq) {
+      final req = widget.flyToRequest!;
+      _animateTo(req.lat, req.lng, req.zoom);
+    }
+    if (widget.fitBoundsRequest != null &&
+        oldWidget.fitBoundsRequest?.seq != widget.fitBoundsRequest!.seq) {
+      final req = widget.fitBoundsRequest!;
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        try {
+          _controller.fitCamera(
+            CameraFit.bounds(
+              bounds: LatLngBounds(
+                LatLng(req.south, req.west),
+                LatLng(req.north, req.east),
+              ),
+              padding: const EdgeInsets.fromLTRB(48, 120, 48, 160),
+            ),
+          );
+        } catch (_) {
+          _animateTo(
+            (req.south + req.north) / 2,
+            (req.west + req.east) / 2,
+            14.5,
+          );
+        }
+      });
+    }
     if (widget.destination != oldWidget.destination &&
         widget.destination != null) {
-      _moveTo(widget.destination!.latitude, widget.destination!.longitude, 15.2);
+      _moveTo(
+        widget.destination!.latitude,
+        widget.destination!.longitude,
+        15.2,
+      );
     }
     if (widget.destination == null && oldWidget.destination != null) {
       _moveTo(_origin.latitude, _origin.longitude, 13.4);
+    }
+    // Clamp zoom when switching styles so the user can't be left zoomed past
+    // the new style's max zoom (which would request missing tiles and show
+    // "Map data not yet available").
+    if (widget.layout != oldWidget.layout) {
+      final newStyle = MapTileStyle.forLayout(
+        widget.layout,
+        Theme.of(context).brightness,
+      );
+      try {
+        final currentZoom = _controller.camera.zoom;
+        if (currentZoom > newStyle.maxZoom) {
+          _controller.move(
+            _controller.camera.center,
+            newStyle.maxZoom,
+          );
+        }
+      } catch (_) {
+        // Map controller not attached yet; zoom will apply on first build.
+      }
     }
   }
 
@@ -58,37 +196,16 @@ class _UntitledMapState extends State<UntitledMap> {
     });
   }
 
-  _TileSource get _tileSource {
-    switch (widget.layout) {
-      case MapLayout.satellite:
-        return const _TileSource(
-          url: AppConfig.sentinelTiles,
-          attribution: AppConfig.sentinelAttribution,
-          maxZoom: 16,
-        );
-      case MapLayout.terrain:
-        return const _TileSource(
-          url: AppConfig.openTopoTiles,
-          attribution: '© OpenTopoMap (CC-BY-SA) · © OpenStreetMap contributors',
-          maxZoom: 17,
-        );
-      case MapLayout.transit:
-      case MapLayout.traffic:
-      case MapLayout.ink:
-        return const _TileSource(
-          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          attribution: '© OpenStreetMap contributors',
-          maxZoom: 19,
-        );
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>().settings;
     final colors = AppColors.forSettings(settings);
-    final source = _tileSource;
-    final routePoints = widget.route?.geometry
+    final style = MapTileStyle.forLayout(
+      widget.layout,
+      Theme.of(context).brightness,
+    );
+    final routePoints =
+        widget.route?.geometry
             .map((point) => LatLng(point.$1, point.$2))
             .toList() ??
         const <LatLng>[];
@@ -96,58 +213,89 @@ class _UntitledMapState extends State<UntitledMap> {
     return Stack(
       fit: StackFit.expand,
       children: [
-        ColorFiltered(
-          colorFilter: const ColorFilter.matrix(<double>[
-            0.2126, 0.7152, 0.0722, 0, 0,
-            0.2126, 0.7152, 0.0722, 0, 0,
-            0.2126, 0.7152, 0.0722, 0, 0,
-            0, 0, 0, 1, 0,
-          ]),
-          child: FlutterMap(
-            mapController: _controller,
-            options: MapOptions(
-              initialCenter: _origin,
-              initialZoom: 13.4,
-              minZoom: 3,
-              maxZoom: source.maxZoom,
-              backgroundColor: colors.background,
-              interactionOptions: const InteractionOptions(
-                flags: InteractiveFlag.all &
-                    ~InteractiveFlag.rotate &
-                    ~InteractiveFlag.flingAnimation,
-              ),
+        FlutterMap(
+          mapController: _controller,
+          options: MapOptions(
+            initialCenter: _origin,
+            initialZoom: 13.4,
+            minZoom: 3,
+            maxZoom: style.maxZoom,
+            backgroundColor: colors.background,
+            onPositionChanged: (camera, hasGesture) {
+              widget.onCameraCenter?.call(
+                camera.center.latitude,
+                camera.center.longitude,
+              );
+              if (hasGesture) widget.onUserPan?.call();
+              // Hard-stop: never let the camera exceed the style's maxZoom.
+              // This is a belt-and-suspenders clamp on top of MapOptions.maxZoom.
+              if (camera.zoom > style.maxZoom) {
+                _controller.move(camera.center, style.maxZoom);
+              }
+            },
+            interactionOptions: const InteractionOptions(
+              flags:
+                  InteractiveFlag.all &
+                  ~InteractiveFlag.rotate &
+                  ~InteractiveFlag.flingAnimation,
             ),
-            children: [
-              TileLayer(
-                urlTemplate: source.url,
-                maxZoom: source.maxZoom,
-                userAgentPackageName: 'com.jigyasa.app',
-                tileProvider: NetworkTileProvider(),
-              ),
-              if (widget.layout == MapLayout.traffic &&
-                  widget.trafficKey != null)
-                Opacity(
-                  opacity: 0.55,
-                  child: TileLayer(
-                    urlTemplate:
-                        'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${widget.trafficKey}',
-                    maxZoom: 18,
-                    userAgentPackageName: 'com.jigyasa.app',
-                    tileProvider: NetworkTileProvider(),
-                  ),
-                ),
-              if (widget.route != null)
-                PolylineLayer(
-                  polylines: [
-                    Polyline(
-                      points: routePoints,
-                      strokeWidth: 5,
-                      color: colors.ink,
-                      borderStrokeWidth: 2,
-                      borderColor: colors.surface,
+          ),
+          children: [
+            TileLayer(
+              urlTemplate: style.url,
+              maxZoom: style.maxZoom,
+              maxNativeZoom: style.maxNativeZoom?.toInt() ?? style.maxZoom.toInt(),
+              userAgentPackageName: 'com.jigyasa.app',
+              tileProvider: NetworkTileProvider(),
+              tileBuilder: style.filter == null
+                  ? null
+                  : (context, tileWidget, tile) => ColorFiltered(
+                      colorFilter: style.filter!,
+                      child: tileWidget,
                     ),
-                  ],
+            ),
+            if (widget.layout == MapLayout.traffic && widget.trafficKey != null)
+              Opacity(
+                opacity: 0.55,
+                child: TileLayer(
+                  urlTemplate:
+                      'https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?key=${widget.trafficKey}',
+                  maxZoom: style.maxZoom,
+                  maxNativeZoom: style.maxNativeZoom?.toInt() ?? style.maxZoom.toInt(),
+                  userAgentPackageName: 'com.jigyasa.app',
+                  tileProvider: NetworkTileProvider(),
                 ),
+              ),
+            if (widget.route != null)
+              PolylineLayer(
+                polylines: [
+                  Polyline(
+                    points: routePoints,
+                    strokeWidth: 5,
+                    color: colors.ink,
+                    borderStrokeWidth: 2,
+                    borderColor: colors.surface,
+                  ),
+                ],
+              ),
+            if (widget.searchPins.isNotEmpty)
+              MarkerLayer(markers: _searchPinMarkers(colors)),
+            if (widget.userLocation != null)
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: LatLng(
+                      widget.userLocation!.latitude,
+                      widget.userLocation!.longitude,
+                    ),
+                    width: 140,
+                    height: 140,
+                    alignment: Alignment.center,
+                    child: _UserPuck(fix: widget.userLocation!),
+                  ),
+                ],
+              )
+            else
               MarkerLayer(
                 markers: [
                   Marker(
@@ -158,50 +306,49 @@ class _UntitledMapState extends State<UntitledMap> {
                   ),
                 ],
               ),
-              if (widget.layout == MapLayout.transit)
-                MarkerLayer(markers: _transitMarkers(colors)),
-              if (widget.destination != null)
-                MarkerLayer(
-                  markers: [
+            if (widget.layout == MapLayout.transit)
+              MarkerLayer(markers: _transitMarkers(colors)),
+            if (widget.destination != null)
+              MarkerLayer(
+                markers: [
+                  Marker(
+                    point: LatLng(
+                      widget.destination!.latitude,
+                      widget.destination!.longitude,
+                    ),
+                    width: 150,
+                    height: 74,
+                    alignment: Alignment.topCenter,
+                    child: _DestinationMarker(
+                      place: widget.destination!,
+                      colors: colors,
+                    ),
+                  ),
+                ],
+              ),
+            if (widget.incidents.isNotEmpty)
+              MarkerLayer(
+                markers: [
+                  for (final incident in widget.incidents)
                     Marker(
-                      point: LatLng(
-                        widget.destination!.latitude,
-                        widget.destination!.longitude,
-                      ),
-                      width: 150,
-                      height: 74,
-                      alignment: Alignment.topCenter,
-                      child: _DestinationMarker(
-                        place: widget.destination!,
+                      point: LatLng(incident.latitude, incident.longitude),
+                      width: 34,
+                      height: 34,
+                      child: _IncidentMarker(
+                        incident: incident,
                         colors: colors,
                       ),
                     ),
-                  ],
-                ),
-              if (widget.incidents.isNotEmpty)
-                MarkerLayer(
-                  markers: [
-                    for (final incident in widget.incidents)
-                      Marker(
-                        point: LatLng(incident.latitude, incident.longitude),
-                        width: 34,
-                        height: 34,
-                        child: _IncidentMarker(
-                          incident: incident,
-                          colors: colors,
-                        ),
-                      ),
-                  ],
-                ),
-            ],
-          ),
+                ],
+              ),
+          ],
         ),
-        if (settings.themeMode == 'dark' && !settings.highContrast)
+        if (!style.isDark &&
+            settings.themeMode == 'dark' &&
+            !settings.highContrast)
           Positioned.fill(
             child: IgnorePointer(
-              child: ColoredBox(
-                color: Colors.black.withValues(alpha: 0.34),
-              ),
+              child: ColoredBox(color: Colors.black.withValues(alpha: 0.34)),
             ),
           ),
         Positioned(
@@ -210,20 +357,43 @@ class _UntitledMapState extends State<UntitledMap> {
           right: 90,
           child: IgnorePointer(
             child: Text(
-              source.attribution,
+              style.attribution,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                    color: colors.ink.withValues(alpha: 0.6),
-                    fontSize: 10,
-                    letterSpacing: 0.2,
-                  ),
+                color: colors.ink.withValues(alpha: 0.6),
+                fontSize: 10,
+                letterSpacing: 0.2,
+              ),
             ),
           ),
         ),
       ],
     );
   }
+
+  List<Marker> _searchPinMarkers(AppColors colors) {
+    return [
+      for (final place in widget.searchPins)
+        Marker(
+          point: LatLng(place.latitude, place.longitude),
+          width: 150,
+          height: 76,
+          alignment: Alignment.topCenter,
+          child: _SearchPin(
+            place: place,
+            colors: colors,
+            selected: _pinKey(place) == widget.selectedSearchPinKey,
+            onTap: widget.onSearchPinTap == null
+                ? null
+                : () => widget.onSearchPinTap!(place),
+          ),
+        ),
+    ];
+  }
+
+  static String _pinKey(Place place) =>
+      '${place.latitude.toStringAsFixed(5)},${place.longitude.toStringAsFixed(5)}|${place.name}';
 
   List<Marker> _transitMarkers(AppColors colors) {
     const stations = <({String name, double lat, double lng})>[
@@ -255,18 +425,17 @@ class _UntitledMapState extends State<UntitledMap> {
               ),
               const SizedBox(height: 3),
               Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 color: colors.surface.withValues(alpha: 0.8),
                 child: Text(
                   station.name,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        fontSize: 9,
-                        letterSpacing: 0,
-                        color: colors.ink,
-                      ),
+                    fontSize: 9,
+                    letterSpacing: 0,
+                    color: colors.ink,
+                  ),
                 ),
               ),
             ],
@@ -274,18 +443,6 @@ class _UntitledMapState extends State<UntitledMap> {
         ),
     ];
   }
-}
-
-class _TileSource {
-  const _TileSource({
-    required this.url,
-    required this.attribution,
-    required this.maxZoom,
-  });
-
-  final String url;
-  final String attribution;
-  final double maxZoom;
 }
 
 class _OriginDot extends StatelessWidget {
@@ -297,7 +454,7 @@ class _OriginDot extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-        color: colors.ink,
+        color: colors.accent,
         shape: BoxShape.circle,
         border: Border.all(color: colors.surface, width: 3),
         boxShadow: [
@@ -372,10 +529,7 @@ class _IncidentMarker extends StatelessWidget {
           shape: BoxShape.circle,
           border: Border.all(color: colors.ink, width: 2),
           boxShadow: [
-            BoxShadow(
-              color: colors.ink.withValues(alpha: 0.18),
-              blurRadius: 6,
-            ),
+            BoxShadow(color: colors.ink.withValues(alpha: 0.18), blurRadius: 6),
           ],
         ),
         child: Center(
@@ -390,4 +544,203 @@ class _IncidentMarker extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Search-result pin: category-coloured teardrop with optional label.
+class _SearchPin extends StatelessWidget {
+  const _SearchPin({
+    required this.place,
+    required this.colors,
+    required this.selected,
+    this.onTap,
+  });
+
+  final Place place;
+  final AppColors colors;
+  final bool selected;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: TweenAnimationBuilder<double>(
+        key: ValueKey('${place.name}-${place.latitude}-$selected'),
+        tween: Tween<double>(begin: selected ? 0.8 : 1, end: 1),
+        duration: const Duration(milliseconds: 400),
+        curve: Curves.elasticOut,
+        builder: (context, scale, child) =>
+            Transform.scale(scale: scale * (selected ? 1.18 : 1), child: child),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              constraints: const BoxConstraints(maxWidth: 146),
+              padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+              decoration: BoxDecoration(
+                // Appearance-synced ink label (not a fixed dark pill).
+                color: colors.ink,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(color: colors.surface, width: 1.2),
+              ),
+              child: Text(
+                place.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.surface,
+                  fontSize: 10,
+                  letterSpacing: 0.2,
+                ),
+              ),
+            ),
+            const SizedBox(height: 4),
+            Container(
+              width: selected ? 36 : 30,
+              height: selected ? 36 : 30,
+              decoration: BoxDecoration(
+                color: colors.accent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: colors.surface,
+                  width: selected ? 3 : 2.5,
+                ),
+                boxShadow: colors.dropShadows
+                    ? [
+                        BoxShadow(
+                          color: colors.ink.withValues(alpha: 0.3),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Icon(
+                Icons.place_rounded,
+                size: selected ? 18 : 15,
+                color: colors.onAccent,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Live GPS puck: pulsing halo, accuracy disc, optional heading cone,
+/// glowing accent dot (appearance-synced) with a surface ring.
+class _UserPuck extends StatefulWidget {
+  const _UserPuck({required this.fix});
+
+  final LocationFix fix;
+
+  @override
+  State<_UserPuck> createState() => _UserPuckState();
+}
+
+class _UserPuckState extends State<_UserPuck>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _pulse = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _pulse.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Appearance-synced puck: accent dot/halo/pulse + surface ring, so it
+    // follows Hive/Bloom/Glass/Graphite in both modes (watches settings).
+    final colors = AppColors.forSettings(
+      context.watch<SettingsProvider>().settings,
+    );
+    final accent = colors.accent;
+    final accuracy = (widget.fix.accuracyMeters ?? 30).clamp(20, 90);
+    return AnimatedBuilder(
+      animation: _pulse,
+      builder: (context, _) {
+        final t = _pulse.value;
+        return Stack(
+          alignment: Alignment.center,
+          children: [
+            if (widget.fix.heading != null)
+              Transform.rotate(
+                angle: widget.fix.heading! * math.pi / 180,
+                child: CustomPaint(
+                  size: const Size(120, 120),
+                  painter: _ConePainter(accent.withValues(alpha: 0.20)),
+                ),
+              ),
+            Container(
+              width: accuracy * 1.6,
+              height: accuracy * 1.6,
+              decoration: BoxDecoration(
+                color: accent.withValues(alpha: 0.14),
+                shape: BoxShape.circle,
+              ),
+            ),
+            Container(
+              width: 30 + t * 80,
+              height: 30 + t * 80,
+              decoration: BoxDecoration(
+                color: Colors.transparent,
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: accent.withValues(alpha: (1 - t) * 0.65),
+                  width: 2,
+                ),
+              ),
+            ),
+            Container(
+              width: 20,
+              height: 20,
+              decoration: BoxDecoration(
+                color: accent,
+                shape: BoxShape.circle,
+                border: Border.all(color: colors.surface, width: 3),
+                boxShadow: [
+                  BoxShadow(
+                    color: accent.withValues(alpha: 0.8),
+                    blurRadius: 14,
+                    spreadRadius: 3,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _ConePainter extends CustomPainter {
+  const _ConePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final center = Offset(size.width / 2, size.height / 2);
+    final paint = ui.Paint()
+      ..style = ui.PaintingStyle.fill
+      ..color = color;
+    final path = ui.Path()
+      ..moveTo(center.dx, center.dy - size.height / 2)
+      ..lineTo(center.dx - size.width * 0.22, center.dy)
+      ..lineTo(center.dx + size.width * 0.22, center.dy)
+      ..close();
+    canvas.drawPath(path, paint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _ConePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

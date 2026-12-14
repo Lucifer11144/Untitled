@@ -5,11 +5,12 @@ import 'package:untitled/core/state/app_settings.dart';
 
 void main() {
   group('AppSettings', () {
-    test('defaults are monochrome and not yet onboarded', () {
+    test('defaults are Graphite Dark and not yet onboarded', () {
       final settings = AppSettings();
       expect(settings.onboarded, isFalse);
-      expect(settings.themeMode, 'light');
-      expect(settings.mapLayout, 'ink');
+      expect(settings.themeMode, 'dark');
+      expect(settings.themeId, 'graphite');
+      expect(settings.mapLayout, 'auto');
       expect(settings.colorOverrides, isEmpty);
       expect(settings.textScale, 1.0);
       expect(settings.accessibleRouting, isTrue);
@@ -37,6 +38,7 @@ void main() {
         ..modelDownloaded = true
         ..modelSizeMb = 400
         ..themeMode = 'dark'
+        ..themeId = 'bloom'
         ..mapLayout = 'satellite'
         ..displayName = 'Ari'
         ..email = 'ari@example.com'
@@ -70,6 +72,7 @@ void main() {
       expect(decoded.modelDownloaded, isTrue);
       expect(decoded.modelSizeMb, 400);
       expect(decoded.themeMode, 'dark');
+      expect(decoded.themeId, 'bloom');
       expect(decoded.mapLayout, 'satellite');
       expect(decoded.displayName, 'Ari');
       expect(decoded.email, 'ari@example.com');
@@ -84,6 +87,40 @@ void main() {
       final decoded = AppSettings.decode(jsonEncode({'textScale': 'large'}));
       expect(decoded.textScale, 1.0);
       expect(decoded.onboarded, isFalse);
+    });
+
+    test('v1 ink default migrates to auto once', () {
+      final decoded = AppSettings.decode(jsonEncode({'mapLayout': 'ink'}));
+      expect(decoded.mapLayout, 'auto');
+      expect(decoded.settingsVersion, AppSettings.currentVersion);
+    });
+
+    test('a v2 explicit ink choice is preserved', () {
+      final decoded = AppSettings.decode(
+        jsonEncode({'settingsVersion': 2, 'mapLayout': 'ink'}),
+      );
+      expect(decoded.mapLayout, 'ink');
+    });
+
+    test('every street style round-trips', () {
+      for (final id in [
+        'ink',
+        'blueprint',
+        'paper',
+        'midnight',
+        'streets',
+        'auto',
+      ]) {
+        final settings = AppSettings()..mapLayout = id;
+        expect(AppSettings.decode(settings.encode()).mapLayout, id, reason: id);
+      }
+    });
+
+    test('unknown layout ids fall back to auto', () {
+      final decoded = AppSettings.decode(
+        jsonEncode({'settingsVersion': 2, 'mapLayout': 'sepia'}),
+      );
+      expect(decoded.mapLayout, 'auto');
     });
   });
 }

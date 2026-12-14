@@ -231,7 +231,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Column(
@@ -243,13 +243,13 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
                       width: 46,
                       height: 46,
                       decoration: BoxDecoration(
-                        color: colors.ink,
+                        color: colors.accent,
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
                         Icons.memory_rounded,
                         size: 21,
-                        color: colors.surface,
+                        color: colors.onAccent,
                       ),
                     ),
                     const SizedBox(width: 13),
@@ -362,7 +362,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Column(

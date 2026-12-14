@@ -101,7 +101,7 @@ class _StorageScreenState extends State<StorageScreen> {
               padding: const EdgeInsets.all(18),
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(24),
+                borderRadius: BorderRadius.circular(colors.cardRadius),
                 border: Border.all(color: colors.hairline),
               ),
               child: Column(

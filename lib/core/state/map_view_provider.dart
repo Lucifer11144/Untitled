@@ -1,10 +1,16 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../models/search_place.dart';
 import '../services/traffic_service.dart';
 
 enum MapLayout {
-  ink('Ink', 'Streets, drawn quietly'),
+  ink('Ink', 'Monochrome streets, quietly drawn'),
+  blueprint('Blueprint', 'Cobalt lines on deep navy'),
+  paper('Paper', 'Soft light streets, easy on the eye'),
+  midnight('Midnight', 'Dark streets, low glare'),
+  streets('Streets', 'Full colour, familiar'),
+  auto('Auto', 'Follows your light or dark mode'),
   satellite('Satellite', 'Cloudless imagery'),
   terrain('Terrain', 'Contours and elevation'),
   transit('Transit', 'Stations and lines'),
@@ -15,10 +21,26 @@ enum MapLayout {
   final String label;
   final String description;
 
+  /// Street bases shown under "Street styles" in the Layers sheet.
+  static const List<MapLayout> streetStyles = [
+    ink,
+    blueprint,
+    paper,
+    midnight,
+    streets,
+    auto,
+  ];
+
+  /// Imagery bases shown under "Imagery".
+  static const List<MapLayout> imagery = [satellite, terrain];
+
+  /// Overlays that ride on the mode-matched street base.
+  static const List<MapLayout> overlays = [transit, traffic];
+
   static MapLayout fromId(String id) {
     return MapLayout.values.firstWhere(
       (layout) => layout.name == id,
-      orElse: () => MapLayout.ink,
+      orElse: () => MapLayout.auto,
     );
   }
 }
@@ -38,11 +60,92 @@ class MapViewProvider extends ChangeNotifier {
   List<TrafficIncident> _incidents = const [];
   String? _trafficError;
 
+  // Camera + search-result pins (consumed by the map widget).
+  double cameraCenterLat = 51.5074;
+  double cameraCenterLng = -0.1278;
+  DateTime? _lastCameraNotify;
+  ({double lat, double lng, double zoom, int seq})? flyToRequest;
+  ({double south, double west, double north, double east, int seq})?
+  fitBoundsRequest;
+  List<Place> _searchPins = const [];
+  String? _selectedSearchPinKey;
+
   Place? get destination => _destination;
   RouteResult? get route => _route;
   TravelProfile get profile => _profile;
   bool get routing => _routing;
   String? get routingError => _routingError;
+
+  List<Place> get searchPins => _searchPins;
+  String? get selectedSearchPinKey => _selectedSearchPinKey;
+
+  /// Updates the map-centre fallback used to bias/tokenize search.
+  /// Notifies listeners only when the move is significant (>~250 m) or
+  /// enough time has passed, so the "Search this area" pill can react
+  /// without churning on every pan tick.
+  void setCameraCenter(double lat, double lng, {bool notify = false}) {
+    if ((lat - cameraCenterLat).abs() < 0.00005 &&
+        (lng - cameraCenterLng).abs() < 0.00005) {
+      return;
+    }
+    final movedMeters = haversineMeters(
+      cameraCenterLat,
+      cameraCenterLng,
+      lat,
+      lng,
+    );
+    final now = DateTime.now();
+    final shouldNotify =
+        notify &&
+        (movedMeters >= 250 ||
+            _lastCameraNotify == null ||
+            now.difference(_lastCameraNotify!) >= const Duration(seconds: 8));
+    cameraCenterLat = lat;
+    cameraCenterLng = lng;
+    if (shouldNotify) {
+      _lastCameraNotify = now;
+      notifyListeners();
+    }
+  }
+
+  void requestFlyTo(double lat, double lng, {double zoom = 15.5}) {
+    final seq = (flyToRequest?.seq ?? 0) + 1;
+    flyToRequest = (lat: lat, lng: lng, zoom: zoom, seq: seq);
+    notifyListeners();
+  }
+
+  void requestFitBounds(double south, double west, double north, double east) {
+    final seq = (fitBoundsRequest?.seq ?? 0) + 1;
+    fitBoundsRequest = (
+      south: south,
+      west: west,
+      north: north,
+      east: east,
+      seq: seq,
+    );
+    notifyListeners();
+  }
+
+  /// Drops pins for search results (without starting a route).
+  void showSearchPins(List<Place> pins, {String? selectedKey}) {
+    _searchPins = pins;
+    _selectedSearchPinKey = selectedKey;
+    _destination = null;
+    _route = null;
+    notifyListeners();
+  }
+
+  void selectSearchPin(String key) {
+    _selectedSearchPinKey = key;
+    notifyListeners();
+  }
+
+  void clearSearchPins() {
+    if (_searchPins.isEmpty && _selectedSearchPinKey == null) return;
+    _searchPins = const [];
+    _selectedSearchPinKey = null;
+    notifyListeners();
+  }
 
   bool get trafficLoading => _trafficLoading;
   bool get trafficConfigured => _trafficConfigured;
@@ -60,6 +163,8 @@ class MapViewProvider extends ChangeNotifier {
     _destination = place;
     _route = route;
     _routingError = null;
+    _searchPins = const [];
+    _selectedSearchPinKey = null;
     notifyListeners();
   }
 
@@ -93,8 +198,7 @@ class MapViewProvider extends ChangeNotifier {
     if (!configured) {
       _trafficKey = null;
       _incidents = const [];
-      _trafficError =
-          'Live traffic needs a provider — add a TomTom key in Settings → Map data to show live traffic.';
+      _trafficError = 'Live traffic needs a provider — add a TomTom key in Settings → Map data to show live traffic.';
       _trafficLoading = false;
       notifyListeners();
       return;
@@ -104,8 +208,7 @@ class MapViewProvider extends ChangeNotifier {
     final incidents = await service.fetchIncidents();
     _incidents = incidents;
     if (incidents.isEmpty) {
-      _trafficError =
-          'No incidents were reported in this area. Flow data is used on the map.';
+      _trafficError = 'No incidents were reported in this area. Flow data is used on the map.';
     }
     _trafficLoading = false;
     notifyListeners();

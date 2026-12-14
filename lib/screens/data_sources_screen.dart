@@ -91,9 +91,9 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
       value.isEmpty ? 'TomTom key removed.' : 'TomTom key saved securely.',
     );
     if (value.isNotEmpty && mounted) {
-      await context
-          .read<MapViewProvider>()
-          .loadTraffic(context.read<TomTomTrafficService>());
+      await context.read<MapViewProvider>().loadTraffic(
+        context.read<TomTomTrafficService>(),
+      );
     }
   }
 
@@ -131,7 +131,7 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Column(
@@ -200,7 +200,9 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Test'),
                       ),
@@ -232,7 +234,7 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Column(
@@ -302,7 +304,9 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
                             ? const SizedBox(
                                 width: 18,
                                 height: 18,
-                                child: CircularProgressIndicator(strokeWidth: 2),
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
                               )
                             : const Text('Test'),
                       ),
@@ -328,8 +332,8 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
             children: const [
               SettingsRow(
                 icon: Icons.map_outlined,
-                title: 'Streets and labels',
-                subtitle: 'OpenStreetMap · OpenFreeMap',
+                title: 'Street styles',
+                subtitle: 'OpenStreetMap · Esri canvas',
               ),
               SettingsRow(
                 icon: Icons.satellite_alt_outlined,

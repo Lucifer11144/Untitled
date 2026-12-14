@@ -4,13 +4,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/services/ai_service.dart';
 import 'core/services/feedback_service.dart';
+import 'core/services/hybrid_search_service.dart';
+import 'core/services/places_firebase_service.dart';
+import 'core/services/seen_places_store.dart';
 import 'core/services/routing_service.dart';
-import 'core/services/search_service.dart';
 import 'core/services/secret_store.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/traffic_service.dart';
 import 'core/state/auth_provider.dart';
+import 'core/state/location_provider.dart';
 import 'core/state/map_view_provider.dart';
+import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/login_screen.dart';
@@ -25,18 +29,39 @@ Future<void> main() async {
   await auth.init();
 
   final secrets = SecretStore(prefs);
+  final mapView = MapViewProvider();
+  final location = LocationProvider();
+  final hybridSearch = HybridSearchService(
+    placesFirebase: const PlacesFirebaseService(),
+    seenPlaces: SeenPlacesStore(prefs),
+  );
 
   runApp(
     MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: settings),
         ChangeNotifierProvider.value(value: auth),
-        ChangeNotifierProvider(create: (_) => MapViewProvider()),
+        ChangeNotifierProvider.value(value: mapView),
+        ChangeNotifierProvider.value(value: location),
+        ChangeNotifierProvider(
+          create: (_) => SearchProvider(
+            hybridSearch,
+            referenceOf: () {
+              final fix = location.fix;
+              if (fix != null) {
+                return (lat: fix.latitude, lon: fix.longitude);
+              }
+              return (
+                lat: mapView.cameraCenterLat,
+                lon: mapView.cameraCenterLng,
+              );
+            },
+          ),
+        ),
         Provider.value(value: secrets),
         Provider(create: (_) => RoutingService(secrets)),
         Provider(create: (_) => TomTomTrafficService(secrets)),
         Provider(create: (_) => AiAssistantService(secrets)),
-        Provider(create: (_) => SearchService()),
         Provider(create: (_) => StorageService()),
         Provider(create: (_) => FeedbackService()),
       ],
@@ -65,7 +90,7 @@ class UntitledApp extends StatelessWidget {
             textScaler: TextScaler.linear(scale),
             boldText: settings.settings.boldText,
           ),
-          child: child ?? const SizedBox.shrink(),
+          child: ThemeBackdrop(child: child ?? const SizedBox.shrink()),
         );
       },
       home: settings.settings.onboarded

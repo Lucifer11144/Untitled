@@ -109,7 +109,7 @@ class AboutScreen extends StatelessWidget {
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
               color: colors.surface,
-              borderRadius: BorderRadius.circular(22),
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(color: colors.hairline),
             ),
             child: Text(

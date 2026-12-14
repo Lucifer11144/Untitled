@@ -11,6 +11,7 @@ import 'ai_settings_screen.dart';
 import 'appearance_screen.dart';
 import 'community_screen.dart';
 import 'data_sources_screen.dart';
+import 'extensions_screen.dart';
 import 'login_screen.dart';
 import 'notifications_screen.dart';
 import 'report_problem_screen.dart';
@@ -51,11 +52,14 @@ class SettingsScreen extends StatelessWidget {
                   width: 46,
                   height: 46,
                   decoration: BoxDecoration(
-                    color: colors.ink,
+                    color: colors.accent,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(Icons.spa_rounded,
-                      size: 21, color: colors.surface),
+                  child: Icon(
+                    Icons.spa_rounded,
+                    size: 21,
+                    color: colors.onAccent,
+                  ),
                 ),
                 const SizedBox(width: 14),
                 Expanded(
@@ -64,8 +68,10 @@ class SettingsScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text('untitled',
-                              style: theme.textTheme.headlineMedium),
+                          Text(
+                            'untitled',
+                            style: theme.textTheme.headlineMedium,
+                          ),
                           const SizedBox(width: 8),
                           const MonoPill(label: 'Beta'),
                         ],
@@ -93,7 +99,9 @@ class SettingsScreen extends StatelessWidget {
                 icon: Icons.layers_outlined,
                 title: 'Default layout',
                 subtitle: MapLayoutLabel.of(settings.mapLayout),
-                trailing: MonoPill(label: MapLayoutLabel.short(settings.mapLayout)),
+                trailing: MonoPill(
+                  label: MapLayoutLabel.short(settings.mapLayout),
+                ),
               ),
               SettingsRow(
                 icon: Icons.navigation_outlined,
@@ -135,6 +143,12 @@ class SettingsScreen extends StatelessWidget {
                 title: 'Storage',
                 subtitle: 'Maps, cache, and downloads',
                 onTap: () => push(const StorageScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.extension_outlined,
+                title: 'Extensions',
+                subtitle: 'Extensions will live here.',
+                onTap: () => push(const ExtensionsScreen()),
               ),
               SettingsRow(
                 icon: Icons.notifications_outlined,
@@ -253,7 +267,9 @@ void showAndroidAutoSheet(BuildContext context) {
                 'A driving-safe layout is planned for a later release. It will use '
                 'the same routing and traffic providers, with larger controls and '
                 'voice-first guidance.',
-                style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colors.muted,
+                ),
               ),
               const SizedBox(height: 18),
               FilledButton(
@@ -273,6 +289,16 @@ class MapLayoutLabel {
 
   static String of(String id) {
     switch (id) {
+      case 'blueprint':
+        return 'Blueprint streets';
+      case 'paper':
+        return 'Paper streets';
+      case 'midnight':
+        return 'Midnight streets';
+      case 'streets':
+        return 'Colour streets';
+      case 'auto':
+        return 'Auto (matches appearance)';
       case 'satellite':
         return 'Satellite imagery';
       case 'terrain':
@@ -281,13 +307,25 @@ class MapLayoutLabel {
         return 'Transit stations';
       case 'traffic':
         return 'Live traffic';
-      default:
+      case 'ink':
         return 'Ink street map';
+      default:
+        return 'Auto (matches appearance)';
     }
   }
 
   static String short(String id) {
     switch (id) {
+      case 'blueprint':
+        return 'Blueprint';
+      case 'paper':
+        return 'Paper';
+      case 'midnight':
+        return 'Midnight';
+      case 'streets':
+        return 'Streets';
+      case 'auto':
+        return 'Auto';
       case 'satellite':
         return 'Satellite';
       case 'terrain':
@@ -296,8 +334,10 @@ class MapLayoutLabel {
         return 'Transit';
       case 'traffic':
         return 'Traffic';
-      default:
+      case 'ink':
         return 'Ink';
+      default:
+        return 'Auto';
     }
   }
 }

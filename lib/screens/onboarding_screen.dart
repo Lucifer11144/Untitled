@@ -104,7 +104,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
     final theme = Theme.of(context);
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: Colors.transparent,
       body: SafeArea(
         child: Column(
           children: [
@@ -331,15 +331,15 @@ class _OptionTile extends StatelessWidget {
         color: Colors.transparent,
         child: InkWell(
           onTap: onTap,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(colors.cardRadius),
           child: AnimatedContainer(
             duration: settings.reduceMotion
                 ? Duration.zero
                 : const Duration(milliseconds: 180),
             padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
             decoration: BoxDecoration(
-              color: selected ? colors.ink : colors.surface,
-              borderRadius: BorderRadius.circular(22),
+              color: selected ? colors.accent : colors.surface,
+              borderRadius: BorderRadius.circular(colors.cardRadius),
               border: Border.all(
                 color: selected ? colors.ink : colors.hairline,
                 width: selected ? 1.6 : 1,
@@ -354,7 +354,7 @@ class _OptionTile extends StatelessWidget {
                     shape: multi ? BoxShape.rectangle : BoxShape.circle,
                     borderRadius:
                         multi ? BorderRadius.circular(12) : null,
-                    color: selected ? colors.surface : colors.soft,
+                    color: selected ? colors.onAccent : colors.soft,
                     border: Border.all(
                       color: selected ? colors.surface : colors.hairline,
                     ),
@@ -373,7 +373,7 @@ class _OptionTile extends StatelessWidget {
                       Text(
                         option.label,
                         style: theme.textTheme.titleMedium?.copyWith(
-                          color: selected ? colors.surface : colors.ink,
+                          color: selected ? colors.onAccent : colors.ink,
                         ),
                       ),
                       if (option.description != null) ...[
@@ -381,7 +381,7 @@ class _OptionTile extends StatelessWidget {
                         Text(
                           option.description!,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: selected ? colors.surface : colors.muted,
+                            color: selected ? colors.onAccent : colors.muted,
                           ),
                         ),
                       ],
@@ -398,7 +398,7 @@ class _OptionTile extends StatelessWidget {
                           ? Icons.check_box_outline_blank_rounded
                           : Icons.circle_outlined),
                   size: 22,
-                  color: selected ? colors.surface : colors.muted,
+                  color: selected ? colors.onAccent : colors.muted,
                 ),
               ],
             ),
@@ -463,7 +463,7 @@ class _RecommendationPage extends StatelessWidget {
               padding: const EdgeInsets.all(20),
               decoration: BoxDecoration(
                 color: colors.surface,
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(colors.cardRadius),
                 border: Border.all(color: colors.hairline),
               ),
               child: Row(
@@ -522,12 +522,12 @@ class _RecommendationTile extends StatelessWidget {
       hint: info.description,
       child: InkWell(
         onTap: onChanged,
-        borderRadius: BorderRadius.circular(22),
+        borderRadius: BorderRadius.circular(colors.cardRadius),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
           decoration: BoxDecoration(
             color: colors.surface,
-            borderRadius: BorderRadius.circular(22),
+            borderRadius: BorderRadius.circular(colors.cardRadius),
             border: Border.all(
               color: enabled ? colors.ink : colors.hairline,
               width: enabled ? 1.6 : 1,

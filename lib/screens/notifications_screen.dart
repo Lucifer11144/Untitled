@@ -120,14 +120,14 @@ class _NotificationTile extends StatelessWidget {
     final theme = Theme.of(context);
     return InkWell(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(22),
+      borderRadius: BorderRadius.circular(colors.cardRadius),
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
         decoration: BoxDecoration(
           color: colors.surface,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(colors.cardRadius),
           border: Border.all(
-            color: unread ? colors.ink : colors.hairline,
+            color: unread ? colors.accent : colors.hairline,
             width: unread ? 1.4 : 1,
           ),
         ),
@@ -138,16 +138,16 @@ class _NotificationTile extends StatelessWidget {
               width: 38,
               height: 38,
               decoration: BoxDecoration(
-                color: unread ? colors.ink : colors.soft,
+                color: unread ? colors.accent : colors.soft,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: unread ? colors.ink : colors.hairline,
+                  color: unread ? colors.accent : colors.hairline,
                 ),
               ),
               child: Icon(
                 item.icon,
                 size: 18,
-                color: unread ? colors.surface : colors.ink,
+                color: unread ? colors.onAccent : colors.ink,
               ),
             ),
             const SizedBox(width: 12),
@@ -168,7 +168,7 @@ class _NotificationTile extends StatelessWidget {
                           width: 7,
                           height: 7,
                           decoration: BoxDecoration(
-                            color: colors.ink,
+                            color: colors.accent,
                             shape: BoxShape.circle,
                           ),
                         ),

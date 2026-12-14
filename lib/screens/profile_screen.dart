@@ -41,14 +41,14 @@ class ProfileScreen extends StatelessWidget {
                   width: 92,
                   height: 92,
                   decoration: BoxDecoration(
-                    color: colors.ink,
+                    color: colors.accent,
                     shape: BoxShape.circle,
                   ),
                   alignment: Alignment.center,
                   child: Text(
                     _initials(name),
                     style: theme.textTheme.headlineMedium?.copyWith(
-                      color: colors.surface,
+                      color: colors.onAccent,
                     ),
                   ),
                 ),
