@@ -9,10 +9,9 @@ import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../core/models/models.dart';
 import '../core/models/search_place.dart';
-import 'search_results_sheet.dart';
 
 /// Place details bottom sheet: address, category, distance, rating,
-/// Directions (OpenRouteService), and View on Google Maps.
+/// Directions (OpenRouteService).
 class PlaceDetailsSheet extends StatelessWidget {
   const PlaceDetailsSheet({super.key, required this.place});
 
@@ -169,29 +168,7 @@ class PlaceDetailsSheet extends StatelessWidget {
                   ),
                 ),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: OutlinedButton(
-                  onPressed: () async {
-                    Navigator.of(context).pop();
-                    try {
-                      await openOnGoogleMaps(place);
-                    } catch (_) {
-                      if (context.mounted) {
-                        showAppToast(context, 'Could not open Google Maps');
-                      }
-                    }
-                  },
-                  child: const Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.open_in_new, size: 18),
-                      SizedBox(width: 8),
-                      Text('Google Maps'),
-                    ],
-                  ),
-                ),
-              ),
+
             ],
           ),
           const SizedBox(height: 14),

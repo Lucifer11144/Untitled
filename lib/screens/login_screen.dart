@@ -57,18 +57,6 @@ class _LoginScreenState extends State<LoginScreen> {
     }
   }
 
-  Future<void> _social(Future<AuthResult> Function() action) async {
-    setState(() => _busy = true);
-    final result = await action();
-    if (!mounted) return;
-    setState(() => _busy = false);
-    if (result.success) {
-      await _continue();
-    } else if (result.message != null) {
-      showAppToast(context, result.message!);
-    }
-  }
-
   Future<void> _skip() async {
     final settings = context.read<SettingsProvider>();
     final destination = settings.settings.onboarded
@@ -140,12 +128,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                       onToggleObscure: () => setState(
                                           () => _obscure = !_obscure),
                                       onSubmit: _signIn,
-                                      onGoogle: () => _social(context
-                                          .read<AuthProvider>()
-                                          .signInWithGoogle),
-                                      onGithub: () => _social(context
-                                          .read<AuthProvider>()
-                                          .signInWithGithub),
                                       onCreateAccount: () {
                                         Navigator.of(context).push(
                                           MaterialPageRoute(
@@ -171,10 +153,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                     onToggleObscure: () => setState(
                                         () => _obscure = !_obscure),
                                     onSubmit: _signIn,
-                                    onGoogle: () => _social(
-                                        context.read<AuthProvider>().signInWithGoogle),
-                                    onGithub: () => _social(
-                                        context.read<AuthProvider>().signInWithGithub),
                                     onCreateAccount: () {
                                       Navigator.of(context).push(
                                         MaterialPageRoute(
@@ -260,8 +238,6 @@ class _FormPanel extends StatelessWidget {
     required this.busy,
     required this.onToggleObscure,
     required this.onSubmit,
-    required this.onGoogle,
-    required this.onGithub,
     required this.onCreateAccount,
   });
 
@@ -272,8 +248,6 @@ class _FormPanel extends StatelessWidget {
   final bool busy;
   final VoidCallback onToggleObscure;
   final VoidCallback onSubmit;
-  final VoidCallback onGoogle;
-  final VoidCallback onGithub;
   final VoidCallback onCreateAccount;
 
   @override
@@ -368,46 +342,6 @@ class _FormPanel extends StatelessWidget {
               child: const Text('Create an account'),
             ),
             const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(child: Divider(color: colors.hairline)),
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text(
-                    'OR CONTINUE WITH',
-                    style: theme.textTheme.labelSmall,
-                  ),
-                ),
-                Expanded(child: Divider(color: colors.hairline)),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: busy ? null : onGoogle,
-                    icon: const Icon(Icons.g_mobiledata_rounded, size: 22),
-                    label: const Text('Google'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: busy ? null : onGithub,
-                    icon: const Icon(Icons.code_rounded, size: 18),
-                    label: const Text('GitHub'),
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 14),
-            Text(
-              'Google and GitHub show “Not configured” until you add OAuth credentials. '
-              'Email sign-in works now.',
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodySmall?.copyWith(color: colors.muted),
-            ),
           ],
         ),
       ),

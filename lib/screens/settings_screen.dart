@@ -109,9 +109,7 @@ class SettingsScreen extends StatelessWidget {
               SettingsRow(
                 icon: Icons.map_rounded,
                 title: 'Default map',
-                subtitle: settings.mapProvider == 'googlemaps'
-                    ? 'Google Maps'
-                    : 'OpenStreetMap',
+                subtitle: 'OpenStreetMap',
                 onTap: () => showDialog<void>(
                   context: context,
                   builder: (_) => const MapProviderSelectionDialog(),

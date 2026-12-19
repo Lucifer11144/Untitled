@@ -18,12 +18,10 @@ import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../widgets/voyager_map.dart';
-import '../widgets/map_provider_selection_dialog.dart';
 import 'ar_navigation_screen.dart';
 import 'assistant_sheet.dart';
 import 'device_screen.dart';
 import 'data_sources_screen.dart';
-import 'google_maps_webview_screen.dart';
 import 'notifications_screen.dart';
 import 'place_details_sheet.dart';
 import 'profile_screen.dart';
@@ -343,8 +341,6 @@ class _MainShellState extends State<MainShell> {
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
 
-    final useGoogleMaps =
-        settings.mapProvider == MapProviderSelectionDialog.googleMaps;
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
     final map = context.watch<MapViewProvider>();
@@ -360,12 +356,8 @@ class _MainShellState extends State<MainShell> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
-          // Background map layer. Flutter Stack order keeps Google Maps
-          // behind the HUD buttons, search controls, and bottom navigation.
           Positioned.fill(
-            child: useGoogleMaps
-                ? const GoogleMapsWebViewScreen()
-                : VoyagerMap(
+            child: VoyagerMap(
                     layout: layout,
                     route: map.route,
                     destination: map.destination,

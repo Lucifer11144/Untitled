@@ -1,13 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../core/models/search_place.dart';
 
-/// Closest-first search results list (Google Maps-style): count header,
+/// Closest-first search results list: count header,
 /// category badge, distance, and Firebase rating badge on each row.
 class SearchResultsSheet extends StatelessWidget {
   const SearchResultsSheet({
@@ -219,15 +218,3 @@ class _ResultRow extends StatelessWidget {
   }
 }
 
-/// Opens Google Maps for the place (external browser/app).
-Future<void> openOnGoogleMaps(SearchPlace place) async {
-  final query = Uri.encodeComponent(
-    '${place.name} ${place.latitude},${place.longitude}',
-  );
-  final url = 'https://www.google.com/maps/search/?api=1&query=$query';
-  final ok = await launchUrl(
-    Uri.parse(url),
-    mode: LaunchMode.externalApplication,
-  );
-  if (!ok) throw Exception('Could not open $url');
-}

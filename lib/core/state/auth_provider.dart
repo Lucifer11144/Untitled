@@ -6,7 +6,6 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../config/app_config.dart';
 
 class AppUser {
   const AppUser({
@@ -216,66 +215,6 @@ class AuthProvider extends ChangeNotifier {
     _persistLocal();
     notifyListeners();
     return AuthResult.success();
-  }
-
-  Future<AuthResult> signInWithGoogle() async {
-    if (!AppConfig.googleConfigured) {
-      return AuthResult.notConfigured('Google');
-    }
-    if (!_firebaseReady) {
-      return AuthResult.notConfigured('Google');
-    }
-    try {
-      final credential = await fb.FirebaseAuth.instance
-          .signInWithProvider(fb.GoogleAuthProvider());
-      final user = credential.user;
-      if (user != null) {
-        _user = AppUser(
-          uid: user.uid,
-          email: user.email ?? '',
-          displayName:
-              user.displayName ?? _nameFromEmail(user.email ?? ''),
-          photoUrl: user.photoURL,
-        );
-        _persistLocal();
-        notifyListeners();
-      }
-      return AuthResult.success();
-    } on fb.FirebaseAuthException catch (error) {
-      return AuthResult.failure(_firebaseMessage(error));
-    } catch (_) {
-      return AuthResult.failure('Google sign-in could not be completed.');
-    }
-  }
-
-  Future<AuthResult> signInWithGithub() async {
-    if (!AppConfig.githubConfigured) {
-      return AuthResult.notConfigured('GitHub');
-    }
-    if (!_firebaseReady) {
-      return AuthResult.notConfigured('GitHub');
-    }
-    try {
-      final credential = await fb.FirebaseAuth.instance
-          .signInWithProvider(fb.GithubAuthProvider());
-      final user = credential.user;
-      if (user != null) {
-        _user = AppUser(
-          uid: user.uid,
-          email: user.email ?? '',
-          displayName:
-              user.displayName ?? _nameFromEmail(user.email ?? ''),
-          photoUrl: user.photoURL,
-        );
-        _persistLocal();
-        notifyListeners();
-      }
-      return AuthResult.success();
-    } on fb.FirebaseAuthException catch (error) {
-      return AuthResult.failure(_firebaseMessage(error));
-    } catch (_) {
-      return AuthResult.failure('GitHub sign-in could not be completed.');
-    }
   }
 
   Future<void> signOut() async {

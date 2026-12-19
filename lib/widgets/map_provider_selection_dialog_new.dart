@@ -12,7 +12,6 @@ class MapProviderSelectionDialog extends StatelessWidget {
   const MapProviderSelectionDialog({super.key});
 
   static const String openStreetMap = 'openstreetmap';
-  static const String googleMaps = 'googlemaps';
 
   @override
   Widget build(BuildContext context) {
@@ -74,16 +73,6 @@ class MapProviderSelectionDialog extends StatelessWidget {
                     icon: Icons.public_rounded,
                     onTap: () {
                       settingsProvider.setMapProvider(MapProviderSelectionDialog.openStreetMap);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _ProviderOption(
-                    title: 'Google Maps',
-                    subtitle: 'Embedded desktop Google Maps in a WebView',
-                    icon: Icons.map_rounded,
-                    onTap: () {
-                      settingsProvider.setMapProvider(MapProviderSelectionDialog.googleMaps);
                       Navigator.of(context).pop();
                     },
                   ),

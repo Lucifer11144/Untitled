@@ -4,9 +4,7 @@
 /// them at build time without touching the UI flow:
 ///
 ///   flutter run \
-///     --dart-define=ORS_API_KEY=... \
-///     --dart-define=GOOGLE_WEB_CLIENT_ID=... \
-///     --dart-define=GITHUB_AUTH_ENABLED=true
+///     --dart-define=ORS_API_KEY=...
 ///
 /// User-entered keys are stored in secure storage and take precedence over
 /// these values at runtime.
@@ -28,30 +26,10 @@ class AppConfig {
     defaultValue: '',
   );
 
-  static const String googleWebClientId = String.fromEnvironment(
-    'GOOGLE_WEB_CLIENT_ID',
-    defaultValue: '',
-  );
-
-  static const String googleIosClientId = String.fromEnvironment(
-    'GOOGLE_IOS_CLIENT_ID',
-    defaultValue: '',
-  );
-
-  static const bool githubAuthEnabled = bool.fromEnvironment(
-    'GITHUB_AUTH_ENABLED',
-    defaultValue: false,
-  );
-
   static const String tomtomApiKey = String.fromEnvironment(
     'TOMTOM_API_KEY',
     defaultValue: '',
   );
-
-  static bool get googleConfigured =>
-      googleWebClientId.isNotEmpty || googleIosClientId.isNotEmpty;
-
-  static bool get githubConfigured => githubAuthEnabled;
 
   // Map data
   static const String esriAttribution =

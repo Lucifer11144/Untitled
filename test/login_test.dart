@@ -38,19 +38,12 @@ void main() {
     expect(find.text('Password'), findsOneWidget);
   });
 
-  testWidgets('Google and GitHub explain they are not configured',
-      (tester) async {
+  testWidgets('social provider controls are removed', (tester) async {
     await tester.pumpWidget(await buildApp());
     await tester.pumpAndSettle();
 
-    await tester.ensureVisible(find.text('Google'));
-    await tester.tap(find.text('Google'));
-    await tester.pumpAndSettle();
-
-    expect(
-      find.textContaining('Google sign-in isn’t configured yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('Google'), findsNothing);
+    expect(find.text('GitHub'), findsNothing);
   });
 
   testWidgets('skip moves to onboarding', (tester) async {
