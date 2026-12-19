@@ -16,10 +16,12 @@ import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../widgets/untitled_map.dart';
+import '../widgets/map_provider_selection_dialog.dart';
 import 'ar_navigation_screen.dart';
 import 'assistant_sheet.dart';
 import 'device_screen.dart';
 import 'data_sources_screen.dart';
+import 'google_maps_webview_screen.dart';
 import 'notifications_screen.dart';
 import 'place_details_sheet.dart';
 import 'profile_screen.dart';
@@ -101,7 +103,7 @@ class _MainShellState extends State<MainShell> {
       context.read<SearchProvider>().clear();
       return;
     }
-    _debounce = Timer(const Duration(milliseconds: 300), () {
+    _debounce = Timer(const Duration(milliseconds: 220), () {
       if (!mounted) return;
       context.read<SearchProvider>().onQueryChanged(value);
     });
@@ -125,12 +127,15 @@ class _MainShellState extends State<MainShell> {
   void _chooseSearchPlace(SearchPlace place) {
     final map = context.read<MapViewProvider>();
     final legacy = _toLegacy(place);
-    map.showSearchPins([legacy], selectedKey: _pinKey(legacy));
-    map.requestFlyTo(place.latitude, place.longitude, zoom: 15.8);
-    context.read<SearchProvider>().recordSeen(place);
-    _searchController.clear();
+    // Dismiss the keyboard and collapse the suggestions immediately so the
+    // map is unobstructed while the camera glides.
     FocusScope.of(context).unfocus();
     context.read<SearchProvider>().clear();
+    map.showSearchPins([legacy], selectedKey: _pinKey(legacy));
+    // 15.5 focus zoom; _animateTo clamps it to the active style's maxZoom.
+    map.requestFlyTo(place.latitude, place.longitude, zoom: 15.5);
+    context.read<SearchProvider>().recordSeen(place);
+    _searchController.clear();
     if (context.mounted) {
       showModalBottomSheet<void>(
         context: context,
@@ -304,6 +309,12 @@ class _MainShellState extends State<MainShell> {
   Widget build(BuildContext context) {
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
+
+    // Google Maps provider: full-screen embedded WebView, no OSM UI.
+    if (settings.mapProvider == MapProviderSelectionDialog.googleMaps) {
+      return const GoogleMapsWebViewScreen();
+    }
+
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
     final map = context.watch<MapViewProvider>();
@@ -331,7 +342,7 @@ class _MainShellState extends State<MainShell> {
               selectedSearchPinKey: map.selectedSearchPinKey,
               onSearchPinTap: (place) {
                 map.selectSearchPin(_pinKey(place));
-                map.requestFlyTo(place.latitude, place.longitude, zoom: 15.8);
+                map.requestFlyTo(place.latitude, place.longitude, zoom: 15.5);
               },
               flyToRequest: map.flyToRequest,
               fitBoundsRequest: map.fitBoundsRequest,
@@ -850,6 +861,10 @@ class _SearchDropdown extends StatelessWidget {
                     itemBuilder: (context, index) {
                       final place = search.results[index];
                       return InkWell(
+                        key: ValueKey(
+                          '${place.name}@${place.latitude.toStringAsFixed(4)},'
+                          '${place.longitude.toStringAsFixed(4)}',
+                        ),
                         onTap: () => onChoose(place),
                         child: Padding(
                           padding: const EdgeInsets.symmetric(

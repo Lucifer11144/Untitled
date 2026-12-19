@@ -44,6 +44,9 @@ class AppSettings {
   String themeId = 'graphite';
   // Map: Auto follows the active Light/Dark appearance by default.
   String mapLayout = 'auto';
+  // Default map provider chosen at first launch. null = not yet chosen;
+  // showing the provider-selection popup is mandatory until a value is set.
+  String? mapProvider;
   String displayName = '';
   String email = '';
 
@@ -80,6 +83,7 @@ class AppSettings {
     'themeMode': themeMode,
     'themeId': themeId,
     'mapLayout': mapLayout,
+    'mapProvider': mapProvider,
     'displayName': displayName,
     'email': email,
     'colorOverrides': colorOverrides,
@@ -119,6 +123,7 @@ class AppSettings {
         ? themeId
         : 'graphite';
     settings.mapLayout = _migrateMapLayout(json);
+    settings.mapProvider = json['mapProvider'] as String?;
     settings.settingsVersion = currentVersion;
     settings.displayName = json['displayName'] as String? ?? '';
     settings.email = json['email'] as String? ?? '';

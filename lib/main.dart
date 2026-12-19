@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -7,6 +9,7 @@ import 'core/services/feedback_service.dart';
 import 'core/services/hybrid_search_service.dart';
 import 'core/services/places_firebase_service.dart';
 import 'core/services/seen_places_store.dart';
+import 'core/services/tn_places_store.dart';
 import 'core/services/routing_service.dart';
 import 'core/services/secret_store.dart';
 import 'core/services/storage_service.dart';
@@ -19,6 +22,7 @@ import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
+import 'widgets/map_provider_selection_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -31,10 +35,14 @@ Future<void> main() async {
   final secrets = SecretStore(prefs);
   final mapView = MapViewProvider();
   final location = LocationProvider();
+  final tnPlaces = TnPlacesStore();
   final hybridSearch = HybridSearchService(
     placesFirebase: const PlacesFirebaseService(),
     seenPlaces: SeenPlacesStore(prefs),
+    tnPlaces: tnPlaces,
   );
+  // Kick off the offline index without blocking the first frame.
+  unawaited(tnPlaces.load());
 
   runApp(
     MultiProvider(
@@ -70,8 +78,34 @@ Future<void> main() async {
   );
 }
 
-class UntitledApp extends StatelessWidget {
+class UntitledApp extends StatefulWidget {
   const UntitledApp({super.key});
+
+  @override
+  State<UntitledApp> createState() => _UntitledAppState();
+}
+
+class _UntitledAppState extends State<UntitledApp> {
+  bool _providerDialogShown = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (!_providerDialogShown) {
+      final settingsProvider = context.read<SettingsProvider>();
+      if (settingsProvider.settings.mapProvider == null) {
+        _providerDialogShown = true;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          showDialog<void>(
+            context: context,
+            barrierDismissible: false,
+            builder: (_) => const MapProviderSelectionDialog(),
+          );
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

@@ -102,6 +102,10 @@ class SettingsProvider extends ChangeNotifier {
     update((settings) => settings.mapLayout = layout);
   }
 
+  void setMapProvider(String? provider) {
+    update((settings) => settings.mapProvider = provider);
+  }
+
   void applyRecommendations(Set<String> keys) {
     update((settings) {
       if (keys.contains('largeText')) settings.textScale = 1.15;

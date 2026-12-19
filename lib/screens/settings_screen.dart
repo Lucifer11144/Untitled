@@ -5,6 +5,7 @@ import '../core/state/auth_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
+import '../widgets/map_provider_selection_dialog.dart';
 import 'about_screen.dart';
 import 'accessibility_screen.dart';
 import 'ai_settings_screen.dart';
@@ -101,6 +102,17 @@ class SettingsScreen extends StatelessWidget {
                 subtitle: MapLayoutLabel.of(settings.mapLayout),
                 trailing: MonoPill(
                   label: MapLayoutLabel.short(settings.mapLayout),
+                ),
+              ),
+              SettingsRow(
+                icon: Icons.map_rounded,
+                title: 'Default map',
+                subtitle: settings.mapProvider == 'googlemaps'
+                    ? 'Google Maps'
+                    : 'OpenStreetMap',
+                onTap: () => showDialog<void>(
+                  context: context,
+                  builder: (_) => const MapProviderSelectionDialog(),
                 ),
               ),
               SettingsRow(
