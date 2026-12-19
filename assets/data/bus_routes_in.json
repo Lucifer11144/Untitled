@@ -1,0 +1,1 @@
+{"meta":{"generated":"placeholder-empty","count":0,"fields":["from","to","operator","distanceKm","durationMin","busType","departureMin","arrivalMin"],"cities":[],"operators":[],"busTypes":[],"attribution":["Placeholder dataset. Generate with scripts/build_bus_routes.py from rohitgds/pan-india-bus-routes-35k-schedules-1000-cities (CC BY 4.0)."]},"rows":[]}

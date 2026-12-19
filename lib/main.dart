@@ -80,7 +80,7 @@ Future<void> main() async {
         Provider(create: (_) => VoiceRecorder()),
         Provider(create: (_) => StorageService()),
         Provider(create: (_) => FeedbackService()),
-        Provider.value(value: busSchedules),
+        ChangeNotifierProvider<BusScheduleStore>.value(value: busSchedules),
       ],
       child: const VoyagerApp(),
     ),
