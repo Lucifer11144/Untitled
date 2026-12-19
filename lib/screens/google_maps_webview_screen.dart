@@ -144,8 +144,14 @@ class _GoogleMapsWebViewScreenState extends State<GoogleMapsWebViewScreen>
   @override
   Widget build(BuildContext context) {
     super.build(context); // keep-alive bookkeeping
-    return WillPopScope(
-      onWillPop: _onWillPop,
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) async {
+        if (didPop) return;
+        final shouldPop = await _onWillPop();
+        if (!shouldPop || !context.mounted) return;
+        Navigator.of(context).pop();
+      },
       child: SafeArea(
         left: true,
         top: true,

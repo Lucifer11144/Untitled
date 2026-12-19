@@ -51,11 +51,11 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
 
   Future<void> _load() async {
     final secrets = context.read<SecretStore>();
+    final settings = context.read<SettingsProvider>().settings;
     final hf = await secrets.read(SecretStore.huggingFaceKey);
     final openAi = await secrets.read(SecretStore.openAiKey);
     final gemini = await secrets.read(SecretStore.geminiKey);
     final voiceKey = await secrets.read(SecretStore.voiceApiKey);
-    final settings = context.read<SettingsProvider>().settings;
     final size = await _manager.existingSizeMb();
     if (!mounted) return;
     setState(() {
@@ -215,6 +215,7 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       save(SecretStore.geminiKey, _gemini.text),
       save(SecretStore.voiceApiKey, _voiceKey.text),
     ]);
+    if (!mounted) return;
     context.read<SettingsProvider>().update((value) {
       value.voiceModelId = _voiceModel.text.trim().isEmpty
           ? null
@@ -231,7 +232,6 @@ class _AiSettingsScreenState extends State<AiSettingsScreen> {
       _geminiSaved = _gemini.text.trim().isNotEmpty;
       _voiceSaved = _voiceKey.text.trim().isNotEmpty;
     });
-    if (!mounted) return;
     showAppToast(context, 'Provider keys saved securely.');
   }
 
