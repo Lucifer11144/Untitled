@@ -5,14 +5,15 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/services/ai_service.dart';
+import 'core/services/bus_schedule_store.dart';
 import 'core/services/feedback_service.dart';
 import 'core/services/hybrid_search_service.dart';
 import 'core/services/places_firebase_service.dart';
-import 'core/services/seen_places_store.dart';
-import 'core/services/tn_places_store.dart';
 import 'core/services/routing_service.dart';
 import 'core/services/secret_store.dart';
+import 'core/services/seen_places_store.dart';
 import 'core/services/storage_service.dart';
+import 'core/services/tn_places_store.dart';
 import 'core/services/traffic_service.dart';
 import 'core/services/voice_recorder.dart';
 import 'core/services/voice_service.dart';
@@ -22,6 +23,8 @@ import 'core/state/map_view_provider.dart';
 import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
+import 'screens/login_screen.dart';
+import 'screens/main_shell.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -35,13 +38,15 @@ Future<void> main() async {
   final mapView = MapViewProvider();
   final location = LocationProvider();
   final tnPlaces = TnPlacesStore();
+  final busSchedules = BusScheduleStore();
   final hybridSearch = HybridSearchService(
     placesFirebase: const PlacesFirebaseService(),
     seenPlaces: SeenPlacesStore(prefs),
     tnPlaces: tnPlaces,
   );
-  // Kick off the offline index without blocking the first frame.
+  // Kick off the offline indexes without blocking the first frame.
   unawaited(tnPlaces.load());
+  unawaited(busSchedules.load());
 
   runApp(
     MultiProvider(
@@ -75,6 +80,7 @@ Future<void> main() async {
         Provider(create: (_) => VoiceRecorder()),
         Provider(create: (_) => StorageService()),
         Provider(create: (_) => FeedbackService()),
+        Provider.value(value: busSchedules),
       ],
       child: const VoyagerApp(),
     ),
@@ -90,13 +96,6 @@ class VoyagerApp extends StatefulWidget {
 
 class _VoyagerAppState extends State<VoyagerApp> {
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    // Note: map provider dialog is now shown from within the first screen's
-    // build context (below MaterialApp), not from didChangeDependencies above MaterialApp.
-  }
-
-  @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final theme = AppTheme.build(settings.settings);
@@ -106,15 +105,19 @@ class _VoyagerAppState extends State<VoyagerApp> {
       title: 'Voyager',
       debugShowCheckedModeBanner: false,
       theme: theme,
-      home: ThemeBackdrop(
-        child: MediaQuery(
-          data: MediaQuery.of(context).copyWith(
+      builder: (context, child) {
+        final media = MediaQuery.of(context);
+        return MediaQuery(
+          data: media.copyWith(
             textScaler: TextScaler.linear(scale),
             boldText: settings.settings.boldText,
           ),
-          child: const SizedBox.shrink(),
-        ),
-      ),
+          child: ThemeBackdrop(child: child ?? const SizedBox.shrink()),
+        );
+      },
+      home: settings.settings.onboarded
+          ? const MainShell()
+          : const LoginScreen(),
     );
   }
 }
