@@ -343,11 +343,8 @@ class _MainShellState extends State<MainShell> {
     final settingsProvider = context.watch<SettingsProvider>();
     final settings = settingsProvider.settings;
 
-    // Google Maps provider: full-screen embedded WebView, no OSM UI.
-    if (settings.mapProvider == MapProviderSelectionDialog.googleMaps) {
-      return const GoogleMapsWebViewScreen();
-    }
-
+    final useGoogleMaps =
+        settings.mapProvider == MapProviderSelectionDialog.googleMaps;
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
     final map = context.watch<MapViewProvider>();
@@ -363,25 +360,37 @@ class _MainShellState extends State<MainShell> {
       backgroundColor: Colors.transparent,
       body: Stack(
         children: [
+          // Background map layer. Flutter Stack order keeps Google Maps
+          // behind the HUD buttons, search controls, and bottom navigation.
           Positioned.fill(
-            child: VoyagerMap(
-              layout: layout,
-              route: map.route,
-              destination: map.destination,
-              incidents: layout == MapLayout.traffic ? map.incidents : const [],
-              trafficKey: layout == MapLayout.traffic ? map.trafficKey : null,
-              userLocation: location.fix,
-              searchPins: map.searchPins,
-              selectedSearchPinKey: map.selectedSearchPinKey,
-              onSearchPinTap: (place) {
-                map.selectSearchPin(_pinKey(place));
-                map.requestFlyTo(place.latitude, place.longitude, zoom: 15.5);
-              },
-              flyToRequest: map.flyToRequest,
-              fitBoundsRequest: map.fitBoundsRequest,
-              onUserPan: location.userPanned,
-              onCameraCenter: (lat, lng) => map.setCameraCenter(lat, lng),
-            ),
+            child: useGoogleMaps
+                ? const GoogleMapsWebViewScreen()
+                : VoyagerMap(
+                    layout: layout,
+                    route: map.route,
+                    destination: map.destination,
+                    incidents: layout == MapLayout.traffic
+                        ? map.incidents
+                        : const [],
+                    trafficKey:
+                        layout == MapLayout.traffic ? map.trafficKey : null,
+                    userLocation: location.fix,
+                    searchPins: map.searchPins,
+                    selectedSearchPinKey: map.selectedSearchPinKey,
+                    onSearchPinTap: (place) {
+                      map.selectSearchPin(_pinKey(place));
+                      map.requestFlyTo(
+                        place.latitude,
+                        place.longitude,
+                        zoom: 15.5,
+                      );
+                    },
+                    flyToRequest: map.flyToRequest,
+                    fitBoundsRequest: map.fitBoundsRequest,
+                    onUserPan: location.userPanned,
+                    onCameraCenter: (lat, lng) =>
+                        map.setCameraCenter(lat, lng),
+                  ),
           ),
           Positioned.fill(
             child: IgnorePointer(

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 import 'package:webview_flutter_android/webview_flutter_android.dart';
@@ -20,11 +21,8 @@ class _GoogleMapsWebViewScreenState extends State<GoogleMapsWebViewScreen>
     with AutomaticKeepAliveClientMixin<GoogleMapsWebViewScreen> {
   static const String _googleMapsUrl = 'https://www.google.co.in/maps/';
 
-  /// Desktop Chrome (Windows 10/11) UA - forces the desktop Maps layout.
-  /// Set *before* the first load so the desktop site renders from the start.
-  static const String _desktopUserAgent =
-      'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 '
-      '(KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36';
+  static const MethodChannel _androidIntentChannel =
+      MethodChannel('voyager/google_maps_intent');
 
   WebViewController? _controller;
   bool _isLoading = true;
@@ -38,35 +36,69 @@ class _GoogleMapsWebViewScreenState extends State<GoogleMapsWebViewScreen>
     _initController();
   }
 
-  /// Builds and configures the controller entirely before the first load:
-  /// desktop UA, JavaScript, DOM/database storage, cache mode, wide viewport
-  /// / overview mode, and a navigation delegate that keeps every click inside
-  /// the WebView instead of opening an external browser.
+  /// Builds and configures the controller before the first load, retaining
+  /// Android's native mobile user-agent and keeping web navigation in-app.
   Future<void> _initController() async {
     final controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
-      ..setBackgroundColor(const Color(0x00000000))
-      ..setUserAgent(_desktopUserAgent)
-      ..setNavigationDelegate(
-        NavigationDelegate(
-          onPageStarted: (String url) {
-            if (!mounted) return;
-            setState(() => _isLoading = true);
-          },
-          onPageFinished: (String url) {
-            if (!mounted) return;
-            setState(() => _isLoading = false);
-          },
-          onWebResourceError: (WebResourceError error) {
-            if (!mounted) return;
-            setState(() => _isLoading = false);
-          },
-          // Keep every navigation + link click inside the WebView.
-          onNavigationRequest: (NavigationRequest request) {
+      ..setBackgroundColor(const Color(0x00000000));
+
+    controller.setNavigationDelegate(
+      NavigationDelegate(
+        onPageStarted: (String url) {
+          if (!mounted) return;
+          setState(() => _isLoading = true);
+        },
+        onPageFinished: (String url) {
+          if (!mounted) return;
+          controller.runJavaScript('''
+            (function() {
+              let viewport = document.querySelector('meta[name="viewport"]');
+              if (!viewport) {
+                viewport = document.createElement('meta');
+                viewport.name = 'viewport';
+                document.head.appendChild(viewport);
+              }
+              viewport.setAttribute(
+                'content',
+                'width=device-width, initial-scale=1.0, viewport-fit=cover'
+              );
+            })();
+          ''');
+          setState(() => _isLoading = false);
+        },
+        onWebResourceError: (WebResourceError error) {
+          if (!mounted) return;
+          setState(() => _isLoading = false);
+        },
+        onNavigationRequest: (NavigationRequest request) async {
+          if (!request.url.startsWith('intent://')) {
             return NavigationDecision.navigate;
-          },
-        ),
-      );
+          }
+
+          String? fallbackUrl;
+          if (controller.platform is AndroidWebViewController) {
+            try {
+              fallbackUrl = await _androidIntentChannel.invokeMethod<String>(
+                'openMapsIntent',
+                request.url,
+              );
+            } on PlatformException {
+              fallbackUrl = _fallbackFromIntentUrl(request.url);
+            } on MissingPluginException {
+              fallbackUrl = _fallbackFromIntentUrl(request.url);
+            }
+          } else {
+            fallbackUrl = _fallbackFromIntentUrl(request.url);
+          }
+
+          if (fallbackUrl != null && fallbackUrl.isNotEmpty) {
+            await controller.loadRequest(Uri.parse(fallbackUrl));
+          }
+          return NavigationDecision.prevent;
+        },
+      ),
+    );
 
     // Android-specific storage + viewport settings (no-op on other platforms).
     if (controller.platform is AndroidWebViewController) {
@@ -74,13 +106,28 @@ class _GoogleMapsWebViewScreenState extends State<GoogleMapsWebViewScreen>
       // DOM storage and database storage are enabled by default on the
       // Android WebView backing this plugin (API 19+); these calls are kept
       // as explicit intent for clarity where the platform exposes them.
-      await android.setUseWideViewPort(true);
+      await android.setUseWideViewPort(false);
       await android.enableZoom(true);
+      await android.setMediaPlaybackRequiresUserGesture(false);
     }
 
     if (!mounted) return;
     setState(() => _controller = controller);
     await controller.loadRequest(Uri.parse(_googleMapsUrl));
+  }
+
+  /// For non-Android hosts or native-handler failures, keep the target inside
+  /// this WebView using Google's fallback URL or the HTTPS equivalent.
+  String? _fallbackFromIntentUrl(String url) {
+    final fallbackMatch = RegExp(
+      r'(?:^|;)S\.browser_fallback_url=([^;]+)',
+    ).firstMatch(url);
+    if (fallbackMatch != null) {
+      return Uri.decodeComponent(fallbackMatch.group(1)!);
+    }
+
+    final target = RegExp(r'^intent://([^#]+)').firstMatch(url)?.group(1);
+    return target == null ? null : 'https://$target';
   }
 
   /// Back button: walk WebView history first; only exit when there's nothing
@@ -99,18 +146,33 @@ class _GoogleMapsWebViewScreenState extends State<GoogleMapsWebViewScreen>
     super.build(context); // keep-alive bookkeeping
     return WillPopScope(
       onWillPop: _onWillPop,
-      child: Scaffold(
-        body: Stack(
-          children: [
-            if (_controller != null)
-              WebViewWidget(controller: _controller!),
-            if (_isLoading)
-              Container(
-                color: Theme.of(context).scaffoldBackgroundColor,
-                alignment: Alignment.center,
-                child: const CircularProgressIndicator(),
+      child: SafeArea(
+        left: true,
+        top: true,
+        right: true,
+        bottom: true,
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SizedBox(
+              width: constraints.maxWidth,
+              height: constraints.maxHeight,
+              child: ClipRect(
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    if (_controller != null)
+                      WebViewWidget(controller: _controller!),
+                    if (_isLoading)
+                      Container(
+                        color: Theme.of(context).scaffoldBackgroundColor,
+                        alignment: Alignment.center,
+                        child: const CircularProgressIndicator(),
+                      ),
+                  ],
+                ),
               ),
-          ],
+            );
+          },
         ),
       ),
     );

@@ -103,7 +103,7 @@ class _VoyagerAppState extends State<VoyagerApp> {
     final scale = settings.settings.textScale;
 
     return MaterialApp(
-      title: 'voyager',
+      title: 'Voyager',
       debugShowCheckedModeBanner: false,
       theme: theme,
       home: ThemeBackdrop(
