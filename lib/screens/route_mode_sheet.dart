@@ -232,6 +232,15 @@ class _ModeOption extends StatelessWidget {
                       ),
                     ),
                   ],
+                  if (mode.isEmergency) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      'Guidance only — never overrides traffic rules or signals.',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.muted,
+                      ),
+                    ),
+                  ],
                 ],
               ),
             ),

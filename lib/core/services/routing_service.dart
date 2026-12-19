@@ -81,6 +81,10 @@ class RoutingService {
   /// Falls back to ORS `driving-car` when Bike is chosen but no TomTom key is
   /// available (the route card labels this "Car fallback"). Falls back to a
   /// clearly-marked preview when no provider key is present at all.
+  ///
+  /// Bus has no road profile: it returns a schedule-only result (no fabricated
+  /// polyline). Offline bus schedules are resolved by the bus schedule store
+  /// (Milestone 2).
   Future<RouteResult> route({
     required Place origin,
     required Place destination,
@@ -88,6 +92,16 @@ class RoutingService {
     required bool accessibleRouting,
     required List<String> preferences,
   }) async {
+    if (mode.isBus) {
+      return const RouteResult(
+        distanceMeters: 0,
+        durationSeconds: 0,
+        geometry: [],
+        summary: 'Bus schedules · offline schedules to your destination',
+        isPreview: true,
+      );
+    }
+
     final anyKey = await hasOrsKey || await hasTomTomKey;
     if (!anyKey) {
       return _previewRoute(origin, destination, mode);
@@ -192,6 +206,10 @@ class RoutingService {
     switch (mode.travelMode) {
       case TravelMode.walk:
         speedMps = 1.35;
+      case TravelMode.bus:
+        // Bus has no road speed; nominal placeholder only (bus returns early
+        // above, so this case is unreachable but required for exhaustiveness).
+        speedMps = 4.2;
       case TravelMode.bicycle:
         speedMps = 4.2;
       case TravelMode.bike:

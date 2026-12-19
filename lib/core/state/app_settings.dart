@@ -4,7 +4,7 @@ import '../models/route_mode.dart';
 
 class AppSettings {
   /// Bumped when stored defaults need a one-time migration.
-  static const int currentVersion = 2;
+  static const int currentVersion = 3;
 
   /// Layout ids the map knows about (kept literal so this model stays plain
   /// Dart and decoupled from the Flutter map state).
@@ -131,7 +131,9 @@ class AppSettings {
     settings.voiceEndpoint = json['voiceEndpoint'] as String?;
     settings.voiceReplies = json['voiceReplies'] as bool? ?? false;
     settings.routeModeId =
-        (json['routeModeId'] as String? ?? RouteMode.defaultMode.id);
+        _migrateRouteModeId(
+          json['routeModeId'] as String? ?? RouteMode.defaultMode.id,
+        );
     final mode = json['themeMode'] as String? ?? 'dark';
     settings.themeMode = mode == 'light' ? 'light' : 'dark';
     final themeId = json['themeId'] as String? ?? 'graphite';
@@ -180,10 +182,26 @@ class AppSettings {
     final stored = json['mapLayout'] as String?;
     final version = (json['settingsVersion'] as num?)?.toInt() ?? 1;
     var layout = stored ?? 'auto';
-    if (version < currentVersion && (stored == null || stored == 'ink')) {
+    // v1 installed `ink` as the implicit default → move those to `auto` once.
+    // A later explicit `ink` choice (v2+) is preserved; this migration is
+    // one-time and not re-run on later version bumps.
+    if (version < 2 && (stored == null || stored == 'ink')) {
       layout = 'auto';
     }
     return _mapLayouts.contains(layout) ? layout : 'auto';
+  }
+
+  /// v2→v3: ids renamed for the expanded mode matrix so saved defaults keep
+  /// resolving (e.g. `car` → `car_normal`, `bicycle_rapid` → `bicycle_competition`).
+  static String _migrateRouteModeId(String id) {
+    switch (id) {
+      case 'car':
+        return 'car_normal';
+      case 'bicycle_rapid':
+        return 'bicycle_competition';
+      default:
+        return id;
+    }
   }
 
   String encode() => jsonEncode(toJson());

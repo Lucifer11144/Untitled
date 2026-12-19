@@ -122,6 +122,27 @@ void main() {
       );
       expect(decoded.mapLayout, 'auto');
     });
+
+    test('v2 car id migrates to car_normal', () {
+      final decoded = AppSettings.decode(
+        jsonEncode({'settingsVersion': 2, 'routeModeId': 'car'}),
+      );
+      expect(decoded.routeModeId, 'car_normal');
+    });
+
+    test('v2 bicycle_rapid id migrates to bicycle_competition', () {
+      final decoded = AppSettings.decode(
+        jsonEncode({'settingsVersion': 2, 'routeModeId': 'bicycle_rapid'}),
+      );
+      expect(decoded.routeModeId, 'bicycle_competition');
+    });
+
+    test('v3 route mode ids are preserved as-is', () {
+      final decoded = AppSettings.decode(
+        jsonEncode({'settingsVersion': 3, 'routeModeId': 'walk_exercise'}),
+      );
+      expect(decoded.routeModeId, 'walk_exercise');
+    });
   });
 }
 
