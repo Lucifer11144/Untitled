@@ -1,0 +1,183 @@
+import 'package:flutter/material.dart';
+
+/// A navigation mode + optional sub-mode, persisted as a single string id.
+///
+/// Each mode maps to an OpenRouteService profile (+ routing preference) or,
+/// for Bike, to a TomTom `motorcycle` request. ORS has no shade or
+/// street-lighting attributes, so the Noon / Evening / Safety walking
+/// sub-modes are approximated with ORS `green` (tree corridors / parks) and
+/// `quiet` (isolated paths) weightings — see [orsOptions]. A custom OSM
+/// `covered=yes` / `lit=yes` weighting can be plugged into that method when
+/// real shade/lighting data is available.
+class RouteMode {
+  const RouteMode._({
+    required this.id,
+    required this.label,
+    required this.description,
+    required this.icon,
+    required this.travelMode,
+    this.subMode,
+    this.orsProfile,
+    this.orsPreference,
+    this.orsWeightings,
+    this.orsAvoid,
+    this.tomTomTravelMode,
+  });
+
+  /// Persisted id, e.g. `walk_noon`, `bike`, `bicycle_rapid`.
+  final String id;
+  final String label;
+  final String description;
+  final IconData icon;
+
+  /// Broad travel family used for the route card label and preview speeds.
+  final TravelMode travelMode;
+
+  /// Optional sub-mode shown underneath the mode (e.g. "Noon" under Walk).
+  final String? subMode;
+
+  /// OpenRouteService profile, when routed via ORS.
+  final String? orsProfile;
+  /// ORS `preference` parameter.
+  final String? orsPreference;
+  /// ORS per-feature weightings (green, quiet, ...), keys map to ORS
+  /// `weightings` feature names.
+  final Map<String, double>? orsWeightings;
+  /// ORS `avoid_features` list.
+  final List<String>? orsAvoid;
+  /// TomTom `travelMode` parameter, when routed via TomTom.
+  final String? tomTomTravelMode;
+
+  /// All defined modes, ordered for display.
+  static const List<RouteMode> all = [
+    RouteMode._(
+      id: 'walk_office',
+      label: 'Walk',
+      subMode: 'Office',
+      description: 'Direct, efficient walking route',
+      icon: Icons.directions_walk_rounded,
+      travelMode: TravelMode.walk,
+      orsProfile: 'foot-walking',
+      orsPreference: 'fastest',
+    ),
+    RouteMode._(
+      id: 'walk_casual',
+      label: 'Walk',
+      subMode: 'Casual',
+      description: 'Relaxed pace, scenic and pleasant paths',
+      icon: Icons.directions_walk_rounded,
+      travelMode: TravelMode.walk,
+      orsProfile: 'foot-walking',
+      orsPreference: 'recommended',
+      orsWeightings: {'green': 0.6, 'quiet': 0.5},
+      orsAvoid: ['highways'],
+    ),
+    RouteMode._(
+      id: 'walk_noon',
+      label: 'Walk',
+      subMode: 'Noon',
+      description: 'Prioritise shaded or covered paths where available',
+      icon: Icons.directions_walk_rounded,
+      travelMode: TravelMode.walk,
+      orsProfile: 'foot-walking',
+      orsPreference: 'recommended',
+      orsWeightings: {'green': 0.9, 'quiet': 0.3},
+      orsAvoid: ['steps'],
+      // NOTE: ORS has no shade data. High `green` weights tree-lined corridors
+      // and parks as a proxy. Plug real OSM `covered=yes` weighting here.
+    ),
+    RouteMode._(
+      id: 'walk_evening',
+      label: 'Walk',
+      subMode: 'Evening',
+      description: 'Well-lit, active streets',
+      icon: Icons.directions_walk_rounded,
+      travelMode: TravelMode.walk,
+      orsProfile: 'foot-walking',
+      orsPreference: 'fastest',
+      orsWeightings: {'quiet': 0.1, 'green': 0.2},
+      // NOTE: ORS has no street-lighting data. Low `quiet` + modest `green`
+      // keeps to busy, active streets as a proxy. Plug real OSM `lit=yes`
+      // weighting here.
+    ),
+    RouteMode._(
+      id: 'walk_safety',
+      label: 'Walk',
+      subMode: 'Safety',
+      description: 'Well-lit, populated, safer main roads',
+      icon: Icons.directions_walk_rounded,
+      travelMode: TravelMode.walk,
+      orsProfile: 'foot-walking',
+      orsPreference: 'recommended',
+      orsWeightings: {'quiet': 0.0, 'green': 0.1},
+      orsAvoid: ['highways'],
+      // NOTE: ORS has no safety/crime data. Avoids highways and deprioritises
+      // isolated paths as a proxy. Plug real OSM lighting/crowd data here.
+    ),
+    RouteMode._(
+      id: 'car',
+      label: 'Car',
+      description: 'Standard driving route',
+      icon: Icons.directions_car_rounded,
+      travelMode: TravelMode.car,
+      orsProfile: 'driving-car',
+      orsPreference: 'fastest',
+    ),
+    RouteMode._(
+      id: 'bike',
+      label: 'Bike',
+      description: 'Motorcycle / motorbike route',
+      icon: Icons.motorcycle_rounded,
+      travelMode: TravelMode.bike,
+      tomTomTravelMode: 'motorcycle',
+      // NOTE: ORS has no motorcycle profile. TomTom `travelMode=motorcycle`
+      // is used when a TomTom key is configured; falls back to ORS
+      // `driving-car` otherwise (shown as a "Car fallback" pill).
+    ),
+    RouteMode._(
+      id: 'bicycle_casual',
+      label: 'Bicycle',
+      subMode: 'Casual',
+      description: 'Safer, relaxed, bike-friendly paths',
+      icon: Icons.directions_bike_rounded,
+      travelMode: TravelMode.bicycle,
+      orsProfile: 'cycling-regular',
+      orsPreference: 'recommended',
+      orsWeightings: {'green': 0.7, 'quiet': 0.5},
+      orsAvoid: ['steps'],
+    ),
+    RouteMode._(
+      id: 'bicycle_rapid',
+      label: 'Bicycle',
+      subMode: 'Rapid',
+      description: 'Fastest, most direct cycling route',
+      icon: Icons.directions_bike_rounded,
+      travelMode: TravelMode.bicycle,
+      orsProfile: 'cycling-regular',
+      orsPreference: 'fastest',
+    ),
+  ];
+
+  /// Look up a mode by its persisted id.
+  static RouteMode fromId(String id) {
+    return all.firstWhere(
+      (m) => m.id == id,
+      orElse: () => all.first,
+    );
+  }
+
+  /// The default mode (Walk · Office).
+  static RouteMode get defaultMode => all.first;
+
+  /// Whether this mode needs a TomTom key (Bike only today).
+  bool get needsTomTom => tomTomTravelMode != null;
+
+  /// Display string: "Walk · Noon" or just "Car".
+  String get displayLabel {
+    if (subMode != null && subMode!.isNotEmpty) return '$label · $subMode';
+    return label;
+  }
+}
+
+/// Broad travel family, used for preview speeds and the route card label.
+enum TravelMode { walk, car, bike, bicycle }

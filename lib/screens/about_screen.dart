@@ -39,7 +39,7 @@ class AboutScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 18),
-                Text('untitled', style: theme.textTheme.displayMedium),
+                Text('voyager', style: theme.textTheme.displayMedium),
                 const SizedBox(height: 4),
                 Text(
                   'A quiet map for everyone',
@@ -79,9 +79,9 @@ class AboutScreen extends StatelessWidget {
               ],
             ),
           ),
-          const SectionLabel('Why untitled'),
+          const SectionLabel('Why voyager'),
           Text(
-            'untitled is built for people who need a map '
+            'voyager is built for people who need a map '
             'that is legible, calm, and honest about what it can and cannot do. '
             'The palette starts monochrome so that information, not decoration, '
             'leads the way. This is a Beta release (v0.1.0-beta): please report '
@@ -142,3 +142,4 @@ class AboutScreen extends StatelessWidget {
     );
   }
 }
+

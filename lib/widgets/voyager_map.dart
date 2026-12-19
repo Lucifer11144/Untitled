@@ -19,8 +19,8 @@ import '../core/theme/app_theme.dart';
 ///
 /// Also renders the live GPS puck, drops search-result pins, and animates
 /// fly-to / fit-bounds camera requests from [MapViewProvider].
-class UntitledMap extends StatefulWidget {
-  const UntitledMap({
+class VoyagerMap extends StatefulWidget {
+  const VoyagerMap({
     super.key,
     required this.layout,
     this.route,
@@ -57,10 +57,10 @@ class UntitledMap extends StatefulWidget {
   final void Function(double lat, double lng)? onCameraCenter;
 
   @override
-  State<UntitledMap> createState() => _UntitledMapState();
+  State<VoyagerMap> createState() => _VoyagerMapState();
 }
 
-class _UntitledMapState extends State<UntitledMap>
+class _VoyagerMapState extends State<VoyagerMap>
     with SingleTickerProviderStateMixin {
   final MapController _controller = MapController();
 
@@ -137,7 +137,7 @@ class _UntitledMapState extends State<UntitledMap>
   }
 
   @override
-  void didUpdateWidget(covariant UntitledMap oldWidget) {
+  void didUpdateWidget(covariant VoyagerMap oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.flyToRequest != null &&
         oldWidget.flyToRequest?.seq != widget.flyToRequest!.seq) {
@@ -784,3 +784,5 @@ class _ConePainter extends CustomPainter {
   bool shouldRepaint(covariant _ConePainter oldDelegate) =>
       oldDelegate.color != color;
 }
+
+

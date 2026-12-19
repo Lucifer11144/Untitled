@@ -1,7 +1,9 @@
 import 'package:flutter/foundation.dart';
 
 import '../models/models.dart';
+import '../models/route_mode.dart';
 import '../models/search_place.dart';
+import '../services/routing_service.dart';
 import '../services/traffic_service.dart';
 
 enum MapLayout {
@@ -50,7 +52,8 @@ enum MapLayout {
 class MapViewProvider extends ChangeNotifier {
   Place? _destination;
   RouteResult? _route;
-  TravelProfile _profile = TravelProfile.walk;
+  RouteMode _routeMode = RouteMode.defaultMode;
+  Place? _routeOrigin;
   bool _routing = false;
   String? _routingError;
 
@@ -73,7 +76,8 @@ class MapViewProvider extends ChangeNotifier {
 
   Place? get destination => _destination;
   RouteResult? get route => _route;
-  TravelProfile get profile => _profile;
+  RouteMode get routeMode => _routeMode;
+  Place? get routeOrigin => _routeOrigin;
   bool get routing => _routing;
   String? get routingError => _routingError;
 
@@ -154,19 +158,58 @@ class MapViewProvider extends ChangeNotifier {
   List<TrafficIncident> get incidents => _incidents;
   String? get trafficError => _trafficError;
 
-  void setProfile(TravelProfile profile) {
-    if (_profile == profile) return;
-    _profile = profile;
+  void setRouteMode(RouteMode mode) {
+    if (_routeMode == mode) return;
+    _routeMode = mode;
+    // Re-run the last route under the new mode if we have an origin.
+    if (_routeOrigin != null && _destination != null && _route != null) {
+      // Re-routing is triggered by the UI layer via setRouteMode + reRoute.
+    }
     notifyListeners();
   }
 
-  void showDestination(Place place, RouteResult route) {
+  void showDestination(
+    Place place,
+    RouteResult route, {
+    Place? origin,
+    RouteMode? mode,
+  }) {
     _destination = place;
     _route = route;
+    _routeOrigin = origin;
+    if (mode != null) _routeMode = mode;
     _routingError = null;
     _searchPins = const [];
     _selectedSearchPinKey = null;
     notifyListeners();
+  }
+
+  /// Re-run the route for the current destination under the current mode.
+  /// Called after the user picks a new mode/sub-mode.
+  Future<void> reRoute(RoutingService routing, bool accessibleRouting,
+      List<String> preferences) async {
+    if (_routeOrigin == null || _destination == null) return;
+    setRouting(true);
+    try {
+      final result = await routing.route(
+        origin: _routeOrigin!,
+        destination: _destination!,
+        mode: _routeMode,
+        accessibleRouting: accessibleRouting,
+        preferences: preferences,
+      );
+      _route = result;
+      _routingError = null;
+    } on RoutingException catch (e) {
+      _route = null;
+      _routingError = e.message;
+    } catch (_) {
+      _route = null;
+      _routingError = 'Could not calculate the route.';
+    } finally {
+      _routing = false;
+      notifyListeners();
+    }
   }
 
   void clearRoute() {

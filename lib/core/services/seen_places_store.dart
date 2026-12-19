@@ -107,3 +107,4 @@ class SeenPlacesStore {
     await _prefs.remove(_storageKey);
   }
 }
+

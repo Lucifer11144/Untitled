@@ -130,7 +130,7 @@ class _ReportProblemScreenState extends State<ReportProblemScreen> {
             message: _savedLocally
                 ? 'No connection or Firebase project was available, so the report '
                     'was saved locally. It stays private until delivery is possible.'
-                : 'Thank you. Reports go to the untitled team with the details you '
+                : 'Thank you. Reports go to the voyager team with the details you '
                     'chose to include.',
             action: FilledButton(
               onPressed: () => Navigator.of(context).pop(),
@@ -261,3 +261,4 @@ class _CategoryChip extends StatelessWidget {
     );
   }
 }
+

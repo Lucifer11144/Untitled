@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:untitled/core/services/hybrid_search_service.dart';
-import 'package:untitled/core/services/tn_places_store.dart';
+import 'package:voyager/core/services/hybrid_search_service.dart';
+import 'package:voyager/core/services/tn_places_store.dart';
 
 /// Small fixture in the exact array-of-arrays shape the Python script emits
 /// (integer indexes into the `meta` category/district/source tables).

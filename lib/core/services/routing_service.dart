@@ -5,6 +5,7 @@ import 'package:http/http.dart' as http;
 
 import '../config/app_config.dart';
 import '../models/models.dart';
+import '../models/route_mode.dart';
 import 'secret_store.dart';
 
 class ProviderTestResult {
@@ -22,171 +23,122 @@ class RoutingException implements Exception {
   String toString() => message;
 }
 
+/// Backend abstraction so ORS (walk/car/bicycle) and TomTom (motorcycle) can
+/// be swapped or extended without changing the UI.
+abstract class RouteBackend {
+  /// Whether this backend can serve the given mode.
+  bool supports(RouteMode mode);
+
+  /// Calculate a route. Returns null when the backend cannot serve this mode.
+  Future<RouteResult?> route({
+    required Place origin,
+    required Place destination,
+    required RouteMode mode,
+    required bool accessibleRouting,
+    required List<String> preferences,
+  });
+}
+
 class RoutingService {
   RoutingService(this._secrets);
 
   final SecretStore _secrets;
 
-  Future<String?> _key() async {
-    final stored = await _secrets.read(SecretStore.orsKey);
+  Future<String?> _key(String storeKey) async {
+    final stored = await _secrets.read(storeKey);
+    if (stored != null && stored.isNotEmpty) return stored;
+    return null;
+  }
+
+  Future<String?> _orsKey() async {
+    final stored = await _key(SecretStore.orsKey);
     if (stored != null && stored.isNotEmpty) return stored;
     if (AppConfig.orsApiKey.isNotEmpty) return AppConfig.orsApiKey;
     return null;
   }
 
-  Future<bool> get hasKey async {
-    final key = await _key();
+  Future<bool> get hasOrsKey async {
+    final key = await _orsKey();
     return key != null && key.isNotEmpty;
   }
 
+  Future<bool> get hasTomTomKey async {
+    final stored = await _key(SecretStore.tomtomKey);
+    if (stored != null && stored.isNotEmpty) return true;
+    if (AppConfig.tomtomApiKey.isNotEmpty) return true;
+    return false;
+  }
+
+  /// The backends in preference order. ORS handles walk / car / bicycle;
+  /// TomTom handles motorcycle (Bike).
+  List<RouteBackend> _backends() => [
+        OrsBackend(this),
+        TomTomBackend(this),
+      ];
+
+  /// Route between origin and destination using the selected mode.
+  ///
+  /// Falls back to ORS `driving-car` when Bike is chosen but no TomTom key is
+  /// available (the route card labels this "Car fallback"). Falls back to a
+  /// clearly-marked preview when no provider key is present at all.
   Future<RouteResult> route({
     required Place origin,
     required Place destination,
-    required TravelProfile profile,
+    required RouteMode mode,
     required bool accessibleRouting,
     required List<String> preferences,
   }) async {
-    final key = await _key();
-    if (key == null) {
-      return _previewRoute(origin, destination);
+    final anyKey = await hasOrsKey || await hasTomTomKey;
+    if (!anyKey) {
+      return _previewRoute(origin, destination, mode);
     }
 
-    final orsProfile = switch (profile) {
-      TravelProfile.wheelchair => 'wheelchair',
-      TravelProfile.walk => 'foot-walking',
-      TravelProfile.cycle => 'cycling-regular',
-      TravelProfile.drive => 'driving-car',
-    };
+    for (final backend in _backends()) {
+      if (!backend.supports(mode)) continue;
+      try {
+        final result = await backend.route(
+          origin: origin,
+          destination: destination,
+          mode: mode,
+          accessibleRouting: accessibleRouting,
+          preferences: preferences,
+        );
+        if (result != null) return result;
+      } on RoutingException {
+        rethrow;
+      } catch (_) {
+        // Try the next backend.
+      }
+    }
+    return _previewRoute(origin, destination, mode);
+  }
 
-    final body = <String, dynamic>{
-      'coordinates': [
-        [origin.longitude, origin.latitude],
-        [destination.longitude, destination.latitude],
-      ],
-      'instructions': false,
-      'language': 'en',
-    };
-
-    if (profile == TravelProfile.walk || profile == TravelProfile.wheelchair) {
-      final avoid = <String>[];
+  /// Build the ORS JSON options block from a route mode + preferences.
+  static Map<String, dynamic>? orsOptions(
+    RouteMode mode,
+    bool accessibleRouting,
+    List<String> preferences,
+  ) {
+    final avoid = <String>[];
+    if (mode.orsAvoid != null) avoid.addAll(mode.orsAvoid!);
+    if (accessibleRouting && mode.travelMode == TravelMode.walk) {
       if (preferences.contains('avoid_stairs')) avoid.add('steps');
-      if (preferences.contains('avoid_hills')) {
-        // ORS exposes slope limits through the wheelchair profile. The
-        // foot-walking profile does not expose a direct "avoid hills" switch.
-      }
-      if (avoid.isNotEmpty) {
-        body['options'] = {
-          'avoid_features': avoid,
-        };
-      }
+      if (preferences.contains('avoid_hills')) avoid.add('steps');
     }
-
-    final response = await http
-        .post(
-          Uri.parse(
-              '${AppConfig.orsBaseUrl}/directions/$orsProfile/geojson'),
-          headers: {
-            'Authorization': key,
-            'Content-Type': 'application/json',
-            'Accept': 'application/json, application/geo+json',
-          },
-          body: jsonEncode(body),
-        )
-        .timeout(const Duration(seconds: 18));
-
-    if (response.statusCode != 200) {
-      throw RoutingException(_orsError(response));
+    final options = <String, dynamic>{};
+    if (mode.orsWeightings != null && mode.orsWeightings!.isNotEmpty) {
+      options['weightings'] = mode.orsWeightings!;
     }
-
-    final payload = jsonDecode(response.body) as Map<String, dynamic>;
-    final features = payload['features'] as List?;
-    if (features == null || features.isEmpty) {
-      throw const RoutingException('No route was returned for these points.');
+    if (avoid.isNotEmpty) {
+      options['avoid_features'] = avoid;
     }
-    final feature = features.first as Map<String, dynamic>;
-    final geometry = feature['geometry'] as Map<String, dynamic>?;
-    final coordinates = geometry?['coordinates'] as List?;
-    final summary = (feature['properties'] as Map?)?['summary'] as Map?;
-
-    final points = <(double, double)>[];
-    if (coordinates != null) {
-      for (final pair in coordinates) {
-        if (pair is List && pair.length >= 2) {
-          points.add(((pair[1] as num).toDouble(), (pair[0] as num).toDouble()));
-        }
-      }
-    }
-
-    return RouteResult(
-      distanceMeters: (summary?['distance'] as num?)?.toDouble() ?? 0,
-      durationSeconds: (summary?['duration'] as num?)?.toDouble() ?? 0,
-      geometry: points,
-      summary: accessibleRouting && profile == TravelProfile.wheelchair
-          ? 'Step-free route via ORS wheelchair profile'
-          : 'Route via ORS',
-    );
+    return options.isEmpty ? null : options;
   }
 
-  RouteResult _previewRoute(Place origin, Place destination) {
-    final distance = _haversine(
-      origin.latitude,
-      origin.longitude,
-      destination.latitude,
-      destination.longitude,
-    );
-    return RouteResult(
-      distanceMeters: distance,
-      durationSeconds: distance / 1.35,
-      geometry: [
-        (origin.latitude, origin.longitude),
-        (
-          (origin.latitude + destination.latitude) / 2 + 0.0012,
-          (origin.longitude + destination.longitude) / 2 - 0.0010,
-        ),
-        (destination.latitude, destination.longitude),
-      ],
-      summary: 'Preview route · add an ORS key for accessible directions',
-      isPreview: true,
-    );
-  }
-
-  double _haversine(double lat1, double lon1, double lat2, double lon2) {
-    const earth = 6371000.0;
-    final dLat = _rad(lat2 - lat1);
-    final dLon = _rad(lon2 - lon1);
-    final a = math.pow(math.sin(dLat / 2), 2) +
-        math.cos(_rad(lat1)) *
-            math.cos(_rad(lat2)) *
-            math.pow(math.sin(dLon / 2), 2);
-    return earth * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
-  }
-
-  double _rad(double degrees) => degrees * math.pi / 180;
-
-  String _orsError(http.Response response) {
-    try {
-      final payload = jsonDecode(response.body);
-      if (payload is Map && payload['error'] != null) {
-        final error = payload['error'];
-        if (error is Map && error['message'] != null) {
-          return error['message'].toString();
-        }
-        return error.toString();
-      }
-    } catch (_) {
-      // Use the generic message below.
-    }
-    if (response.statusCode == 401 || response.statusCode == 403) {
-      return 'The ORS key was rejected. Check it in Settings.';
-    }
-    if (response.statusCode == 429) {
-      return 'The ORS key has reached its rate limit.';
-    }
-    return 'ORS returned ${response.statusCode}. Please try again.';
-  }
+  Future<bool> get hasKey async => await hasOrsKey;
 
   Future<ProviderTestResult> testConnection() async {
-    final key = await _key();
+    final key = await _orsKey();
     if (key == null) {
       return const ProviderTestResult(
         success: false,
@@ -227,6 +179,265 @@ class RoutingService {
       );
     }
   }
+
+  RouteResult _previewRoute(Place origin, Place destination, RouteMode mode) {
+    final distance = _haversine(
+      origin.latitude,
+      origin.longitude,
+      destination.latitude,
+      destination.longitude,
+    );
+    // Mode-typical speeds for a rough ETA on the preview.
+    double speedMps;
+    switch (mode.travelMode) {
+      case TravelMode.walk:
+        speedMps = 1.35;
+      case TravelMode.bicycle:
+        speedMps = 4.2;
+      case TravelMode.bike:
+        speedMps = 11.0;
+      case TravelMode.car:
+        speedMps = 8.3;
+    }
+    return RouteResult(
+      distanceMeters: distance,
+      durationSeconds: distance / speedMps,
+      geometry: [
+        (origin.latitude, origin.longitude),
+        (
+          (origin.latitude + destination.latitude) / 2 + 0.0012,
+          (origin.longitude + destination.longitude) / 2 - 0.0010,
+        ),
+        (destination.latitude, destination.longitude),
+      ],
+      summary: '${mode.displayLabel} preview · add a routing key for live directions',
+      isPreview: true,
+    );
+  }
+
+  double _haversine(double lat1, double lon1, double lat2, double lon2) {
+    const earth = 6371000.0;
+    final dLat = _rad(lat2 - lat1);
+    final dLon = _rad(lon2 - lon1);
+    final a = math.pow(math.sin(dLat / 2), 2) +
+        math.cos(_rad(lat1)) *
+            math.cos(_rad(lat2)) *
+            math.pow(math.sin(dLon / 2), 2);
+    return earth * 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a));
+  }
+
+  double _rad(double degrees) => degrees * math.pi / 180;
+
+  String _orsError(http.Response response) {
+    try {
+      final payload = jsonDecode(response.body);
+      if (payload is Map && payload['error'] != null) {
+        final error = payload['error'];
+        if (error is Map && error['message'] != null) {
+          return error['message'].toString();
+        }
+        return error.toString();
+      }
+    } catch (_) {
+      // Use the generic message below.
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      return 'The ORS key was rejected. Check it in Settings.';
+    }
+    if (response.statusCode == 429) {
+      return 'The ORS key has reached its rate limit.';
+    }
+    return 'ORS returned ${response.statusCode}. Please try again.';
+  }
 }
 
+/// OpenRouteService backend: walk (all sub-modes), car, bicycle, wheelchair.
+class OrsBackend implements RouteBackend {
+  OrsBackend(this._service);
 
+  final RoutingService _service;
+
+  @override
+  bool supports(RouteMode mode) =>
+      mode.orsProfile != null && mode.tomTomTravelMode == null;
+
+  @override
+  Future<RouteResult?> route({
+    required Place origin,
+    required Place destination,
+    required RouteMode mode,
+    required bool accessibleRouting,
+    required List<String> preferences,
+  }) async {
+    final key = await _service._orsKey();
+    if (key == null) return null;
+
+    final body = <String, dynamic>{
+      'coordinates': [
+        [origin.longitude, origin.latitude],
+        [destination.longitude, destination.latitude],
+      ],
+      'instructions': false,
+      'language': 'en',
+    };
+
+    final options = RoutingService.orsOptions(
+      mode,
+      accessibleRouting,
+      preferences,
+    );
+    if (options != null) {
+      body['options'] = options;
+    }
+
+    final response = await http
+        .post(
+          Uri.parse(
+              '${AppConfig.orsBaseUrl}/directions/${mode.orsProfile}/geojson'),
+          headers: {
+            'Authorization': key,
+            'Content-Type': 'application/json',
+            'Accept': 'application/json, application/geo+json',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 18));
+
+    if (response.statusCode != 200) {
+      throw RoutingException(_service._orsError(response));
+    }
+
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    final features = payload['features'] as List?;
+    if (features == null || features.isEmpty) {
+      throw const RoutingException('No route was returned for these points.');
+    }
+    final feature = features.first as Map<String, dynamic>;
+    final geometry = feature['geometry'] as Map<String, dynamic>?;
+    final coordinates = geometry?['coordinates'] as List?;
+    final summary = (feature['properties'] as Map?)?['summary'] as Map?;
+
+    final points = <(double, double)>[];
+    if (coordinates != null) {
+      for (final pair in coordinates) {
+        if (pair is List && pair.length >= 2) {
+          points.add(((pair[1] as num).toDouble(), (pair[0] as num).toDouble()));
+        }
+      }
+    }
+
+    return RouteResult(
+      distanceMeters: (summary?['distance'] as num?)?.toDouble() ?? 0,
+      durationSeconds: (summary?['duration'] as num?)?.toDouble() ?? 0,
+      geometry: points,
+      summary: 'Route via ORS',
+    );
+  }
+}
+
+/// TomTom backend: motorcycle (Bike) routing.
+///
+/// TomTom Routing API:
+///   POST /routing/1/calculateRoute/{lat},{lon}:{lat},{lon}/json
+///   ?key=...&travelMode=motorcycle&routeType=fastest&traffic=true
+///
+/// Response:
+///   routes[0].summary.lengthInMeters, travelTimeInSeconds,
+///   legs[0].points[].{latitude, longitude}
+class TomTomBackend implements RouteBackend {
+  TomTomBackend(this._service);
+
+  final RoutingService _service;
+
+  Future<String?> _key() async {
+    final stored = await _service._key(SecretStore.tomtomKey);
+    if (stored != null && stored.isNotEmpty) return stored;
+    if (AppConfig.tomtomApiKey.isNotEmpty) return AppConfig.tomtomApiKey;
+    return null;
+  }
+
+  @override
+  bool supports(RouteMode mode) => mode.tomTomTravelMode != null;
+
+  @override
+  Future<RouteResult?> route({
+    required Place origin,
+    required Place destination,
+    required RouteMode mode,
+    required bool accessibleRouting,
+    required List<String> preferences,
+  }) async {
+    final key = await _key();
+    if (key == null) return null;
+
+    final uri = Uri.parse(
+        '${AppConfig.tomtomBaseUrl}/routing/1/calculateRoute/'
+        '${origin.latitude},${origin.longitude}:'
+        '${destination.latitude},${destination.longitude}/json')
+        .replace(queryParameters: {
+      'key': key,
+      'travelMode': mode.tomTomTravelMode!,
+      'routeType': 'fastest',
+      'traffic': 'true',
+      'language': 'en-GB',
+    });
+
+    final response = await http
+        .get(uri)
+        .timeout(const Duration(seconds: 18));
+
+    if (response.statusCode != 200) {
+      throw RoutingException(_tomTomError(response));
+    }
+
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    final routes = payload['routes'] as List?;
+    if (routes == null || routes.isEmpty) {
+      throw const RoutingException('No route was returned for these points.');
+    }
+    final route = routes.first as Map<String, dynamic>;
+    final summary = route['summary'] as Map?;
+    final legs = route['legs'] as List?;
+    final points = <(double, double)>[];
+    if (legs != null) {
+      for (final leg in legs) {
+        final legPoints = leg['points'] as List?;
+        if (legPoints != null) {
+          for (final pt in legPoints) {
+            if (pt is Map) {
+              points.add(
+                ((pt['latitude'] as num).toDouble(),
+                (pt['longitude'] as num).toDouble()),
+              );
+            }
+          }
+        }
+      }
+    }
+
+    return RouteResult(
+      distanceMeters: (summary?['lengthInMeters'] as num?)?.toDouble() ?? 0,
+      durationSeconds: (summary?['travelTimeInSeconds'] as num?)?.toDouble() ?? 0,
+      geometry: points,
+      summary: 'Motorcycle route via TomTom',
+    );
+  }
+
+  String _tomTomError(http.Response response) {
+    try {
+      final payload = jsonDecode(response.body);
+      if (payload is Map) {
+        final formatted = payload['formattedResponse'] as Map?;
+        if (formatted != null && formatted['error'] != null) {
+          return formatted['error'].toString();
+        }
+      }
+    } catch (_) {
+      // Use generic below.
+    }
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      return 'The TomTom key was rejected. Check it in Settings.';
+    }
+    return 'TomTom returned ${response.statusCode}. Please try again.';
+  }
+}

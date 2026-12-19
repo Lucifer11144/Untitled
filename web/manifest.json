@@ -1,11 +1,11 @@
 {
-    "name": "untitled",
-    "short_name": "untitled",
+    "name": "Voyager",
+    "short_name": "Voyager",
     "start_url": ".",
     "display": "standalone",
     "background_color": "#0175C2",
     "theme_color": "#0175C2",
-    "description": "untitled (Beta) — a quiet, accessible map for everyone.",
+    "description": "Voyager (Beta) — a quiet, accessible map for everyone.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

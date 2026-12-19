@@ -5,6 +5,7 @@ import '../core/state/auth_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
+import '../core/models/route_mode.dart';
 import '../widgets/map_provider_selection_dialog.dart';
 import 'about_screen.dart';
 import 'accessibility_screen.dart';
@@ -16,6 +17,7 @@ import 'extensions_screen.dart';
 import 'login_screen.dart';
 import 'notifications_screen.dart';
 import 'report_problem_screen.dart';
+import 'route_mode_sheet.dart';
 import 'storage_screen.dart';
 import 'updates_screen.dart';
 
@@ -70,7 +72,7 @@ class SettingsScreen extends StatelessWidget {
                       Row(
                         children: [
                           Text(
-                            'untitled',
+                            'voyager',
                             style: theme.textTheme.headlineMedium,
                           ),
                           const SizedBox(width: 8),
@@ -124,6 +126,27 @@ class SettingsScreen extends StatelessWidget {
                   onChanged: (value) =>
                       settingsProvider.setBool('accessibleRouting', value),
                 ),
+              ),
+              SettingsRow(
+                icon: Icons.alt_route_rounded,
+                title: 'Default route',
+                subtitle: settingsProvider.routeMode.displayLabel,
+                onTap: () {
+                  Navigator.of(context).pop();
+                  showModalBottomSheet<RouteMode?>(
+                    context: context,
+                    isScrollControlled: true,
+                    showDragHandle: true,
+                    builder: (_) =>
+                        RouteModeSheet(current: settingsProvider.routeMode),
+                  ).then((chosen) {
+                    if (!context.mounted) return;
+                    if (chosen != null &&
+                        chosen.id != settings.routeModeId) {
+                      settingsProvider.setRouteMode(chosen.id);
+                    }
+                  });
+                },
               ),
             ],
           ),
@@ -240,7 +263,7 @@ class SettingsScreen extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  'untitled · v0.1.0-beta',
+                  'voyager · v0.1.0-beta',
                   style: theme.textTheme.labelSmall,
                 ),
                 const SizedBox(height: 4),
@@ -353,3 +376,4 @@ class MapLayoutLabel {
     }
   }
 }
+

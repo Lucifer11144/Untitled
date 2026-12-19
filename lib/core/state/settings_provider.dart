@@ -3,6 +3,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../theme/app_theme.dart';
 import 'app_settings.dart';
+import '../models/route_mode.dart';
 
 class SettingsProvider extends ChangeNotifier {
   SettingsProvider(this._prefs) {
@@ -65,6 +66,8 @@ class SettingsProvider extends ChangeNotifier {
           settings.visualAlerts = value;
         case 'voiceGuidance':
           settings.voiceGuidance = value;
+        case 'voiceReplies':
+          settings.voiceReplies = value;
         case 'offlineMaps':
           settings.offlineMaps = value;
         case 'accessibleRouting':
@@ -104,6 +107,20 @@ class SettingsProvider extends ChangeNotifier {
 
   void setMapProvider(String? provider) {
     update((settings) => settings.mapProvider = provider);
+  }
+
+  RouteMode get routeMode => RouteMode.fromId(settings.routeModeId);
+
+  void setRouteMode(String id) {
+    update((settings) => settings.routeModeId = id);
+  }
+
+  void setVoiceModelId(String? value) {
+    update((settings) => settings.voiceModelId = value);
+  }
+
+  void setVoiceEndpoint(String? value) {
+    update((settings) => settings.voiceEndpoint = value);
   }
 
   void applyRecommendations(Set<String> keys) {
@@ -151,3 +168,4 @@ class SettingsProvider extends ChangeNotifier {
     notifyListeners();
   }
 }
+

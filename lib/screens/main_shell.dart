@@ -6,8 +6,10 @@ import 'package:provider/provider.dart';
 import '../core/data/notifications.dart';
 import '../core/map/map_styles.dart';
 import '../core/models/models.dart';
+import '../core/models/route_mode.dart';
 import '../core/models/search_place.dart';
 import '../core/services/fuzzy_search.dart';
+import '../core/services/routing_service.dart';
 import '../core/services/traffic_service.dart';
 import '../core/state/location_provider.dart';
 import '../core/state/map_view_provider.dart';
@@ -15,7 +17,7 @@ import '../core/state/search_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
-import '../widgets/untitled_map.dart';
+import '../widgets/voyager_map.dart';
 import '../widgets/map_provider_selection_dialog.dart';
 import 'ar_navigation_screen.dart';
 import 'assistant_sheet.dart';
@@ -25,6 +27,7 @@ import 'google_maps_webview_screen.dart';
 import 'notifications_screen.dart';
 import 'place_details_sheet.dart';
 import 'profile_screen.dart';
+import 'route_mode_sheet.dart';
 import 'search_results_sheet.dart';
 import 'settings_screen.dart';
 
@@ -301,6 +304,36 @@ class _MainShellState extends State<MainShell> {
     _push(const ARNavigationScreen());
   }
 
+  /// Opens the route mode selector; on choice, re-runs the active route with
+  /// the new mode / sub-mode.
+  Future<void> _openRouteModeSelector() async {
+    final map = context.read<MapViewProvider>();
+    final routing = context.read<RoutingService>();
+    final settings = context.read<SettingsProvider>().settings;
+    final chosen = await showModalBottomRouteModeSheet(
+      context: context,
+      current: map.routeMode,
+    );
+    if (chosen == null || chosen == map.routeMode) return;
+    map.setRouteMode(chosen);
+    if (map.routeOrigin != null && map.destination != null) {
+      await map.reRoute(routing, settings.accessibleRouting,
+          settings.routePreferences);
+    }
+  }
+
+  Future<RouteMode?> showModalBottomRouteModeSheet({
+    required BuildContext context,
+    required RouteMode current,
+  }) async {
+    return showModalBottomSheet<RouteMode>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => RouteModeSheet(current: current),
+    );
+  }
+
   void _push(Widget page) {
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
   }
@@ -331,7 +364,7 @@ class _MainShellState extends State<MainShell> {
       body: Stack(
         children: [
           Positioned.fill(
-            child: UntitledMap(
+            child: VoyagerMap(
               layout: layout,
               route: map.route,
               destination: map.destination,
@@ -526,7 +559,7 @@ class _MainShellState extends State<MainShell> {
                 distance: map.route!.distanceLabel,
                 duration: map.route!.durationLabel,
                 preview: map.route!.isPreview,
-                profile: map.profile.name,
+                profile: map.routeMode.displayLabel,
                 onClear: map.clearRoute,
               ),
             ),
@@ -545,6 +578,12 @@ class _MainShellState extends State<MainShell> {
                   icon: Icons.layers_outlined,
                   tooltip: 'Map style: ${layout.label}',
                   onTap: _openLayers,
+                ),
+                const SizedBox(height: 10),
+                MonoCircleButton(
+                  icon: Icons.alt_route_rounded,
+                  tooltip: 'Route mode: ${map.routeMode.displayLabel}',
+                  onTap: _openRouteModeSelector,
                 ),
               ],
             ),
@@ -1319,7 +1358,7 @@ class _RouteCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$distance · $duration · ${_profileLabel(profile)}',
+                  '$distance · $duration · $profile',
                   style: theme.textTheme.bodySmall,
                 ),
               ],
@@ -1334,17 +1373,6 @@ class _RouteCard extends StatelessWidget {
       ),
     );
   }
-
-  String _profileLabel(String profile) {
-    switch (profile) {
-      case 'wheelchair':
-        return 'Step-free';
-      case 'cycle':
-        return 'Cycling';
-      case 'drive':
-        return 'Driving';
-      default:
-        return 'Walking';
-    }
-  }
 }
+
+

@@ -35,13 +35,13 @@
   <!-- iOS meta tags & icons -->
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black">
-  <meta name="apple-mobile-web-app-title" content="untitled">
+  <meta name="apple-mobile-web-app-title" content="Voyager">
   <link rel="apple-touch-icon" href="icons/Icon-192.png">
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="favicon.png"/>
 
-  <title>untitled</title>
+  <title>Voyager</title>
   <link rel="manifest" href="manifest.json">
 </head>
 <body>
@@ -53,6 +53,60 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
-  <script src="flutter_bootstrap.js" async></script>
+  <script src="flutter_bootstrap.js"></script>
+
+  <!-- Diagnostic: visible if Flutter fails to initialise -->
+  <div id="flutter-diagnostic" style="
+      position: fixed; inset: 0;
+      background: #fff2f2; border: 2px solid #d32f2f;
+      color: #d32f2f; font-family: sans-serif;
+      padding: 20px; z-index: 9999; display: none;">
+    <strong>Flutter diagnostics:</strong><br>
+    • Check Chrome DevTools Console for JS errors<br>
+    • Verify Firebase env vars (FIREBASE_WEB_*) are set<br>
+    • Ensure tn_places.json asset is bundled (4.35 MB minified)<br>
+    • Reload after fixing issues.<br><br>
+    <div id="flutter-diagnostic-error" style="margin-top: 10px; color: #880000; font-size: 0.9em;"></div>
+  </div>
+
+  <script>
+    // Show diagnostic if Flutter hasn't mounted after 5 seconds
+    setTimeout(() => {
+      const diag = document.getElementById('flutter-diagnostic');
+      if (diag) diag.style.display = 'block';
+    }, 5000);
+
+    // Listen for Flutter engine errors via window.error
+    window.addEventListener('error', (e) => {
+      console.error('Global JS error in Voyager web:', e);
+      const diag = document.getElementById('flutter-diagnostic');
+      if (diag) {
+        const errorDiv = document.getElementById('flutter-diagnostic-error');
+        if (errorDiv) {
+          errorDiv.textContent = 'JS Error: ' + (e.message || e.error || 'unknown error');
+        }
+        diag.style.display = 'block';
+      }
+    });
+
+    // Try to detect Flutter mount failure by watching for the engine
+    let flutterMounted = false;
+    const checkFlutterMount = setInterval(() => {
+      if (window._flutter && window._flutter.engine) {
+        flutterMounted = true;
+        clearInterval(checkFlutterMount);
+      }
+    }, 100);
+    
+    // If Flutter doesn't seem to mount after 8 seconds, show diagnostic
+    setTimeout(() => {
+      if (!flutterMounted) {
+        const diag = document.getElementById('flutter-diagnostic');
+        if (diag) diag.style.display = 'block';
+        const errorDiv = document.getElementById('flutter-diagnostic-error');
+        if (errorDiv) errorDiv.textContent = 'Flutter engine did not mount within 8 seconds';
+      }
+    }, 8000);
+  </script>
 </body>
 </html>

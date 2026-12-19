@@ -1,11 +1,11 @@
-# untitled
+# Voyager
 
 **Public Beta (v0.1.0-beta)** · A quiet, accessible map for everyone.
 
 ![version](https://img.shields.io/badge/version-v0.1.0--beta-blue)
 ![status](https://img.shields.io/badge/status-beta-orange)
 
-> **Beta notice:** untitled is under active development. Features may change,
+> **Beta notice:** Voyager is under active development. Features may change,
 > some providers are not configured by default, and native builds may need
 > the local configuration described in [`SETUP.md`](SETUP.md). Please report
 > problems on [GitHub Issues](https://github.com/Lucifer11144/Untitled/issues).
@@ -17,7 +17,7 @@
 
 ## Overview
 
-untitled is a minimalist, accessibility-first Flutter map app with a strict
+Voyager is a minimalist, accessibility-first Flutter map app with a strict
 four themes in Light and Dark variants - **Hive**, **Bloom**, **Glass**,
 and **Graphite** - selected from a clean Appearance screen with only a
 Mode toggle (Light/Dark) and a theme selector. The choice persists locally
@@ -119,7 +119,7 @@ lib/
     services/tn_places_store.dart  offline Tamil Nadu place index
     widgets/common.dart      shared theme-aware widgets
   screens/                   login, onboarding, map shell, settings, …
-  widgets/untitled_map.dart  flutter_map shell, GPS puck, search pins
+  widgets/voyager_map.dart  flutter_map shell, GPS puck, search pins
 test/                        login, onboarding/theme, settings, search tests
 scripts/build_tn_places.py   one-time data prep for the TN dataset
 assets/data/tn_places.json   bundled TN places (GeoNames + Overpass)
@@ -127,7 +127,7 @@ assets/data/tn_places.json   bundled TN places (GeoNames + Overpass)
 
 The Android/iOS package ID remains **`com.jigyasa.app`** on purpose so the
 existing Firebase app registrations stay valid. The display name everywhere
-else is **untitled**.
+else is **Voyager**.
 
 ## Reporting issues (beta feedback)
 
@@ -183,3 +183,4 @@ re-download. The app loads the JSON once off the UI thread and answers
 keystrokes from memory with prefix matching (Tamil script + Latin aliases);
 live Photon/Overpass/Nominatim results are biased to the Tamil Nadu bbox and
 merged on top.
+

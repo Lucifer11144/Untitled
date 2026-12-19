@@ -1,8 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:untitled/core/state/auth_provider.dart';
-import 'package:untitled/core/state/settings_provider.dart';
-import 'package:untitled/core/theme/app_theme.dart';
-import 'package:untitled/screens/login_screen.dart';
+import 'package:voyager/core/state/auth_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/screens/login_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -65,3 +65,4 @@ void main() {
     expect(find.text('Skip to map'), findsOneWidget);
   });
 }
+

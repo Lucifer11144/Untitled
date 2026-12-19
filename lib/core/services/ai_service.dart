@@ -18,7 +18,7 @@ class AiAssistantService {
 
   Future<String?> _remoteReply(String input, AppSettings settings) async {
     final prompt = '''
-You are untitled's in-app map assistant. Answer only about this app, maps,
+You are voyager's in-app map assistant. Answer only about this app, maps,
 accessibility settings, routes, traffic, storage, and privacy. Be concise,
 warm, and practical. Do not invent live data. If a provider key is missing,
 say so and point to Settings.
@@ -146,7 +146,7 @@ User question: $input
           'The onboarding recommendations can set this for you too.';
     }
     if (q.contains('screen reader') || q.contains('talkback') || q.contains('voiceover')) {
-      return 'untitled labels map controls, settings, and onboarding for screen readers. '
+      return 'voyager labels map controls, settings, and onboarding for screen readers. '
           'Enable Screen reader hints in Settings → Accessibility for more spoken detail. '
           'The map also has a “Nearby places” list alternative to the visual map.';
     }
@@ -181,10 +181,11 @@ User question: $input
     }
     if (q.contains('emergency') || q.contains('medical')) {
       return 'I can’t provide emergency or medical advice. Please contact local emergency services. '
-          'I can help you find your way around untitled.';
+          'I can help you find your way around voyager.';
     }
-    return 'I can help with untitled’s accessibility settings, map layouts, routes, traffic, '
+    return 'I can help with voyager’s accessibility settings, map layouts, routes, traffic, '
         'offline maps, storage, and privacy. Try asking “How do I enable high contrast?” '
         'or “Why is traffic not showing?”.';
   }
 }
+

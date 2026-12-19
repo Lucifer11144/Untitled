@@ -1,4 +1,4 @@
-import 'package:untitled/core/services/fuzzy_search.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
 
 /// Classifies a user query as a category intent or a named place/brand.
 enum QueryKind {
@@ -125,3 +125,4 @@ String buildCategoryOverpassQuery({
 out center tags 40;
 ''';
 }
+

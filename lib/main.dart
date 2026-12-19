@@ -14,15 +14,14 @@ import 'core/services/routing_service.dart';
 import 'core/services/secret_store.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/traffic_service.dart';
+import 'core/services/voice_recorder.dart';
+import 'core/services/voice_service.dart';
 import 'core/state/auth_provider.dart';
 import 'core/state/location_provider.dart';
 import 'core/state/map_view_provider.dart';
 import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
-import 'screens/login_screen.dart';
-import 'screens/main_shell.dart';
-import 'widgets/map_provider_selection_dialog.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -70,41 +69,31 @@ Future<void> main() async {
         Provider(create: (_) => RoutingService(secrets)),
         Provider(create: (_) => TomTomTrafficService(secrets)),
         Provider(create: (_) => AiAssistantService(secrets)),
+        Provider(
+          create: (_) => VoiceService(secrets, settings.settings),
+        ),
+        Provider(create: (_) => VoiceRecorder()),
         Provider(create: (_) => StorageService()),
         Provider(create: (_) => FeedbackService()),
       ],
-      child: const UntitledApp(),
+      child: const VoyagerApp(),
     ),
   );
 }
 
-class UntitledApp extends StatefulWidget {
-  const UntitledApp({super.key});
+class VoyagerApp extends StatefulWidget {
+  const VoyagerApp({super.key});
 
   @override
-  State<UntitledApp> createState() => _UntitledAppState();
+  State<VoyagerApp> createState() => _VoyagerAppState();
 }
 
-class _UntitledAppState extends State<UntitledApp> {
-  bool _providerDialogShown = false;
-
+class _VoyagerAppState extends State<VoyagerApp> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (!_providerDialogShown) {
-      final settingsProvider = context.read<SettingsProvider>();
-      if (settingsProvider.settings.mapProvider == null) {
-        _providerDialogShown = true;
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          if (!mounted) return;
-          showDialog<void>(
-            context: context,
-            barrierDismissible: false,
-            builder: (_) => const MapProviderSelectionDialog(),
-          );
-        });
-      }
-    }
+    // Note: map provider dialog is now shown from within the first screen's
+    // build context (below MaterialApp), not from didChangeDependencies above MaterialApp.
   }
 
   @override
@@ -114,22 +103,19 @@ class _UntitledAppState extends State<UntitledApp> {
     final scale = settings.settings.textScale;
 
     return MaterialApp(
-      title: 'untitled',
+      title: 'voyager',
       debugShowCheckedModeBanner: false,
       theme: theme,
-      builder: (context, child) {
-        final media = MediaQuery.of(context);
-        return MediaQuery(
-          data: media.copyWith(
+      home: ThemeBackdrop(
+        child: MediaQuery(
+          data: MediaQuery.of(context).copyWith(
             textScaler: TextScaler.linear(scale),
             boldText: settings.settings.boldText,
           ),
-          child: ThemeBackdrop(child: child ?? const SizedBox.shrink()),
-        );
-      },
-      home: settings.settings.onboarded
-          ? const MainShell()
-          : const LoginScreen(),
+          child: const SizedBox.shrink(),
+        ),
+      ),
     );
   }
 }
+

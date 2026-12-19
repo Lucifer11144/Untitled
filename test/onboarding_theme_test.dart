@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:untitled/core/data/onboarding_questions.dart';
-import 'package:untitled/core/state/app_settings.dart';
-import 'package:untitled/core/theme/app_theme.dart';
+import 'package:voyager/core/data/onboarding_questions.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/theme/app_theme.dart';
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -177,3 +177,4 @@ void main() {
     });
   });
 }
+

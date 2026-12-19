@@ -4,12 +4,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:untitled/core/models/search_place.dart';
-import 'package:untitled/core/services/fuzzy_search.dart';
-import 'package:untitled/core/services/hybrid_search_service.dart';
-import 'package:untitled/core/services/search_query.dart';
-import 'package:untitled/core/services/search_ranking.dart';
-import 'package:untitled/core/services/seen_places_store.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
+import 'package:voyager/core/services/hybrid_search_service.dart';
+import 'package:voyager/core/services/search_query.dart';
+import 'package:voyager/core/services/search_ranking.dart';
+import 'package:voyager/core/services/seen_places_store.dart';
 
 void main() {
   group('FuzzySearch corrections', () {
@@ -450,3 +450,4 @@ void main() {
     });
   });
 }
+

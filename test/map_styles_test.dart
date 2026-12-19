@@ -1,8 +1,8 @@
 import 'dart:ui' show Brightness;
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:untitled/core/map/map_styles.dart';
-import 'package:untitled/core/state/map_view_provider.dart';
+import 'package:voyager/core/map/map_styles.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
 
 void main() {
   group('MapTileStyle', () {
@@ -137,3 +137,4 @@ void main() {
     });
   });
 }
+

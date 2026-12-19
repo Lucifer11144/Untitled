@@ -1,5 +1,5 @@
-name: untitled
-description: "untitled - a quiet, accessible map for everyone."
+﻿name: voyager
+description: "voyager - a quiet, accessible map for everyone."
 publish_to: 'none'
 version: 0.1.0+1
 
@@ -28,6 +28,8 @@ dependencies:
   url_launcher: ^6.3.3
   webview_flutter: ^4.4.2
   webview_flutter_android: ^4.4.2
+  record: ^7.2.0
+  flutter_tts: ^4.2.1
 
 dev_dependencies:
   flutter_test:
@@ -52,3 +54,5 @@ flutter:
     - family: JetBrainsMono
       fonts:
         - asset: assets/fonts/JetBrainsMono.ttf
+
+

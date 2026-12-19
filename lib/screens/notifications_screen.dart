@@ -92,7 +92,7 @@ class NotificationsScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'untitled does not send marketing notifications. Badges in the app are '
+            'voyager does not send marketing notifications. Badges in the app are '
             'cleared when you mark them read.',
             style: theme.textTheme.bodySmall,
           ),
@@ -190,3 +190,4 @@ class _NotificationTile extends StatelessWidget {
     );
   }
 }
+

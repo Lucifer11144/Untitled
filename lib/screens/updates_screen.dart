@@ -93,8 +93,8 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
                         children: [
                           Text(
                             _info == null
-                                ? 'untitled'
-                                : 'untitled ${_info!.version}',
+                                ? 'voyager'
+                                : 'voyager ${_info!.version}',
                             style: theme.textTheme.titleLarge,
                           ),
                           Text(
@@ -158,3 +158,4 @@ class _UpdatesScreenState extends State<UpdatesScreen> {
     );
   }
 }
+

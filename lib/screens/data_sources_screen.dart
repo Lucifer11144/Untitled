@@ -157,7 +157,7 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
                 const SizedBox(height: 8),
                 Text(
                   'Walking, cycling, driving, and a dedicated wheelchair profile. '
-                  'Without a key, untitled shows a clearly marked preview route.',
+                  'Without a key, voyager shows a clearly marked preview route.',
                   style: theme.textTheme.bodySmall,
                 ),
                 const SizedBox(height: 14),
@@ -364,3 +364,4 @@ class _DataSourcesScreenState extends State<DataSourcesScreen> {
     );
   }
 }
+

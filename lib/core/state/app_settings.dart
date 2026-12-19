@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import '../models/route_mode.dart';
+
 class AppSettings {
   /// Bumped when stored defaults need a one-time migration.
   static const int currentVersion = 2;
@@ -39,6 +41,12 @@ class AppSettings {
   bool aiEnabled = true;
   bool modelDownloaded = false;
   double modelSizeMb = 0;
+  // Voice assistant: custom Hugging Face STT model / endpoint / key.
+  String? voiceModelId;
+  String? voiceEndpoint;
+  bool voiceReplies = false;
+  // Default navigation mode id (e.g. 'walk_noon', 'bicycle_rapid').
+  String routeModeId = RouteMode.defaultMode.id;
   // Appearance: default launch state is Graphite (Dark), persisted below.
   String themeMode = 'dark';
   String themeId = 'graphite';
@@ -80,6 +88,10 @@ class AppSettings {
     'aiEnabled': aiEnabled,
     'modelDownloaded': modelDownloaded,
     'modelSizeMb': modelSizeMb,
+    'voiceModelId': voiceModelId,
+    'voiceEndpoint': voiceEndpoint,
+    'voiceReplies': voiceReplies,
+    'routeModeId': routeModeId,
     'themeMode': themeMode,
     'themeId': themeId,
     'mapLayout': mapLayout,
@@ -115,6 +127,11 @@ class AppSettings {
     settings.aiEnabled = json['aiEnabled'] as bool? ?? true;
     settings.modelDownloaded = json['modelDownloaded'] as bool? ?? false;
     settings.modelSizeMb = (json['modelSizeMb'] as num?)?.toDouble() ?? 0;
+    settings.voiceModelId = json['voiceModelId'] as String?;
+    settings.voiceEndpoint = json['voiceEndpoint'] as String?;
+    settings.voiceReplies = json['voiceReplies'] as bool? ?? false;
+    settings.routeModeId =
+        (json['routeModeId'] as String? ?? RouteMode.defaultMode.id);
     final mode = json['themeMode'] as String? ?? 'dark';
     settings.themeMode = mode == 'light' ? 'light' : 'dark';
     final themeId = json['themeId'] as String? ?? 'graphite';

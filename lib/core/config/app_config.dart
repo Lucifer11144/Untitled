@@ -15,7 +15,7 @@ class AppConfig {
 
   // Display identity (package ID `com.jigyasa.app` is intentionally unchanged
   // so the existing Firebase Android/iOS registrations stay valid).
-  static const String appName = 'untitled';
+  static const String appName = 'Voyager';
   static const bool isBeta = true;
   static const String appVersionLabel = 'v0.1.0-beta';
   static const String repositoryUrl =
@@ -73,6 +73,14 @@ class AppConfig {
       'https://huggingface.co/Qwen/Qwen2.5-0.5B-Instruct-GGUF/resolve/main/qwen2.5-0.5b-instruct-q4_0.gguf';
   static const int modelSizeMb = 430;
 
+  // Voice assistant (speech-to-text). Change _defaultModelId here to swap the
+  // built-in STT model, e.g. 'openai/whisper-base.en' or a self-hosted ID.
+  // Users can override this plus a custom endpoint/key in Settings → AI
+  // Assistant → Voice.
+  static const String voiceModelId = 'openai/whisper-tiny.en';
+  static const String voiceEndpointBase =
+      'https://api-inference.huggingface.co/models';
+
   static const List<String> appAttributions = [
     'OpenStreetMap contributors (ODbL 1.0)',
     'GeoNames (CC BY 4.0) — Tamil Nadu place dataset',
@@ -84,3 +92,4 @@ class AppConfig {
     'TomTom (when configured)',
   ];
 }
+

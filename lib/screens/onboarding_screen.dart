@@ -122,7 +122,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
                   ),
                   const SizedBox(width: 12),
                   Text(
-                    _onSummary ? 'Your quiet setup' : 'untitled',
+                    _onSummary ? 'Your quiet setup' : 'voyager',
                     style: theme.textTheme.titleMedium,
                   ),
                   const Spacer(),
@@ -454,7 +454,7 @@ class _RecommendationPage extends StatelessWidget {
           Text(
             entries.isEmpty
                 ? 'Your answers suggest keeping the balanced defaults. You can change everything later in Settings.'
-                : 'Based on your answers, these suggestions may make untitled more comfortable. Turn off anything you would rather not apply.',
+                : 'Based on your answers, these suggestions may make voyager more comfortable. Turn off anything you would rather not apply.',
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
           ),
           const SizedBox(height: 24),
@@ -568,3 +568,4 @@ class _RecommendationTile extends StatelessWidget {
     );
   }
 }
+

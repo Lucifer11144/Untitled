@@ -2,8 +2,11 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../core/services/ai_service.dart';
+import '../core/services/voice_recorder.dart';
+import '../core/services/voice_service.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/common.dart';
 import 'ai_settings_screen.dart';
 
 class AssistantSheet extends StatefulWidget {
@@ -19,13 +22,15 @@ class _AssistantSheetState extends State<AssistantSheet> {
   final List<({String text, bool fromUser})> _messages = [
     (
       text:
-          'Hello. I’m untitled’s assistant. I can explain settings, help with routes, '
+          'Hello. I’m voyager’s assistant. I can explain settings, help with routes, '
           'and point you to the right place when a key or download is missing. '
           'What would you like to know?',
       fromUser: false,
     ),
   ];
   bool _sending = false;
+  bool _voiceRecording = false;
+  final _recorder = VoiceRecorder();
 
   static const _prompts = [
     'How do I enable high contrast?',
@@ -38,6 +43,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
   void dispose() {
     _input.dispose();
     _scroll.dispose();
+    _recorder.dispose();
     super.dispose();
   }
 
@@ -59,6 +65,41 @@ class _AssistantSheetState extends State<AssistantSheet> {
       _sending = false;
     });
     _scrollToBottom();
+
+    // Speak the reply aloud if TTS is enabled.
+    if (settings.voiceReplies) {
+      await context.read<VoiceService>().speak(reply);
+    }
+  }
+
+  Future<void> _toggleRecord() async {
+    if (_voiceRecording) {
+      final bytes = await _recorder.stop();
+      if (!mounted) return;
+      setState(() => _voiceRecording = false);
+      if (bytes == null || bytes.isEmpty) {
+        showAppToast(context, 'No audio captured. Try again.');
+        return;
+      }
+      final transcript = await context.read<VoiceService>().transcribe(bytes);
+      if (!mounted) return;
+      if (transcript != null && transcript.isNotEmpty) {
+        _input.text = transcript;
+        await _send(transcript);
+      } else {
+        showAppToast(context, "Couldn't transcribe. Try typing instead.");
+      }
+      return;
+    }
+    final granted = await _recorder.requestPermission();
+    if (!granted) {
+      if (!mounted) return;
+      showAppToast(context, 'Microphone permission is required for voice.');
+      return;
+    }
+    if (!mounted) return;
+    setState(() => _voiceRecording = true);
+    await _recorder.start();
   }
 
   void _scrollToBottom() {
@@ -142,6 +183,14 @@ class _AssistantSheetState extends State<AssistantSheet> {
                     icon: const Icon(Icons.tune_rounded, size: 20),
                   ),
                   IconButton(
+                    tooltip: _voiceRecording ? 'Stop recording' : 'Speak',
+                    onPressed: _sending ? null : _toggleRecord,
+                    icon: _voiceRecording
+                        ? const Icon(Icons.mic_off_rounded, size: 20)
+                        : const Icon(Icons.mic_none_rounded, size: 20),
+                    color: _voiceRecording ? Colors.redAccent : null,
+                  ),
+                  IconButton(
                     tooltip: 'Close assistant',
                     onPressed: () => Navigator.of(context).pop(),
                     icon: const Icon(Icons.close_rounded),
@@ -203,7 +252,7 @@ class _AssistantSheetState extends State<AssistantSheet> {
                         textInputAction: TextInputAction.send,
                         onSubmitted: (_) => _send(),
                         decoration: const InputDecoration(
-                          hintText: 'Ask about untitled…',
+                          hintText: 'Ask about voyager…',
                           prefixIcon:
                               Icon(Icons.chat_bubble_outline_rounded, size: 18),
                         ),
@@ -301,3 +350,4 @@ class _PromptChip extends StatelessWidget {
     );
   }
 }
+

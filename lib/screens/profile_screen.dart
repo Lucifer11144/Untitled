@@ -101,7 +101,7 @@ class ProfileScreen extends StatelessWidget {
           Text(
             auth.isSignedIn
                 ? 'Signing out keeps your local settings and map downloads on this device.'
-                : 'You are using untitled without an account. Everything stays on this device.',
+                : 'You are using voyager without an account. Everything stays on this device.',
             style: theme.textTheme.bodyMedium?.copyWith(color: colors.muted),
           ),
           const SizedBox(height: 16),
@@ -127,7 +127,7 @@ class ProfileScreen extends StatelessWidget {
           const SizedBox(height: 28),
           Center(
             child: Text(
-              'untitled · a quieter map',
+              'voyager · a quieter map',
               style: theme.textTheme.labelSmall,
             ),
           ),
@@ -143,3 +143,4 @@ class ProfileScreen extends StatelessWidget {
     return (parts.first[0] + parts.last[0]).toUpperCase();
   }
 }
+

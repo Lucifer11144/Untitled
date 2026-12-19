@@ -50,7 +50,7 @@ class PlaceDetailsSheet extends StatelessWidget {
         latitude: place.latitude,
         longitude: place.longitude,
       ),
-      profile: map.profile,
+      mode: map.routeMode,
       accessibleRouting: settings.accessibleRouting,
       preferences: settings.routePreferences,
     );
@@ -65,6 +65,8 @@ class PlaceDetailsSheet extends StatelessWidget {
           longitude: place.longitude,
         ),
         route,
+        origin: origin,
+        mode: map.routeMode,
       );
       Navigator.of(context).pop();
     }

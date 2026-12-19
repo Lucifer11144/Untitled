@@ -1,7 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:geolocator/geolocator.dart';
 
-import 'package:untitled/core/services/ar_sensor_controller.dart';
+import 'package:voyager/core/services/ar_sensor_controller.dart';
 
 void main() {
   group('ARSensorController bearing math', () {
@@ -119,3 +119,4 @@ void main() {
     });
   });
 }
+

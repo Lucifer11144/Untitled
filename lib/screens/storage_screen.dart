@@ -200,7 +200,7 @@ class _StorageScreenState extends State<StorageScreen> {
           ),
           const SizedBox(height: 18),
           Text(
-            'untitled never silently deletes your downloads. Clearing cache only '
+            'voyager never silently deletes your downloads. Clearing cache only '
             'removes temporary files.',
             style: theme.textTheme.bodySmall,
           ),
@@ -229,3 +229,4 @@ class _Metric extends StatelessWidget {
     );
   }
 }
+

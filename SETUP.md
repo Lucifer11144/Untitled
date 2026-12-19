@@ -1,4 +1,4 @@
-# untitled — Setup (Beta)
+# Voyager — Setup (Beta)
 
 This document explains where to add local credentials for the
 **v0.1.0-beta** build. **Never commit private keys.**
@@ -104,3 +104,4 @@ Before committing, audit the tree:
 git status --porcelain
 git diff --cached --name-only   # must contain no .env / key files
 ```
+

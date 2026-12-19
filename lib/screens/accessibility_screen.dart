@@ -205,7 +205,7 @@ class AccessibilityScreen extends StatelessWidget {
           ),
           const SizedBox(height: 18),
           Text(
-            'untitled follows your system text scale as a starting point. Use the '
+            'voyager follows your system text scale as a starting point. Use the '
             'slider above to add more room without changing other apps.',
             style: theme.textTheme.bodySmall,
           ),
@@ -214,3 +214,4 @@ class AccessibilityScreen extends StatelessWidget {
     );
   }
 }
+

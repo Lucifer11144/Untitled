@@ -49,7 +49,7 @@ class CommunityScreen extends StatelessWidget {
           ),
           const SizedBox(height: 12),
           Text(
-            'untitled is in Public Beta (${AppConfig.appVersionLabel}). '
+            'voyager is in Public Beta (${AppConfig.appVersionLabel}). '
             'The in-app community space is planned for a later release — '
             'for now, beta feedback lives on GitHub.',
             textAlign: TextAlign.center,
@@ -106,3 +106,4 @@ class CommunityScreen extends StatelessWidget {
     );
   }
 }
+

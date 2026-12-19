@@ -14,6 +14,7 @@ class SecretStore {
   static const huggingFaceKey = 'huggingface_api_key';
   static const openAiKey = 'openai_api_key';
   static const geminiKey = 'gemini_api_key';
+  static const voiceApiKey = 'voice_api_key';
 
   String _fallbackKey(String key) => 'untitled.secret.$key';
 
@@ -49,3 +50,4 @@ class SecretStore {
     return value != null && value.isNotEmpty;
   }
 }
+

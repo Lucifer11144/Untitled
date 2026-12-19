@@ -1,7 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:untitled/core/state/app_settings.dart';
+import 'package:voyager/core/state/app_settings.dart';
 
 void main() {
   group('AppSettings', () {
@@ -124,3 +124,4 @@ void main() {
     });
   });
 }
+

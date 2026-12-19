@@ -19,7 +19,7 @@ class AppNotification {
 const appNotifications = <AppNotification>[
   AppNotification(
     id: 'welcome',
-    title: 'Welcome to untitled',
+    title: 'Welcome to voyager',
     body:
         'Your map is ready. Open Settings to tune text, contrast, motion, and guidance whenever you like.',
     time: 'Just now',
@@ -50,3 +50,4 @@ const appNotifications = <AppNotification>[
     icon: Icons.lock_outline_rounded,
   ),
 ];
+

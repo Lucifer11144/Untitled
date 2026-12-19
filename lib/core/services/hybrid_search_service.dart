@@ -403,7 +403,7 @@ class HybridSearchService {
               headers: {
                 'Content-Type': 'application/x-www-form-urlencoded',
                 'Accept': 'application/json',
-                'User-Agent': 'untitled-beta (flutter_map; hybrid search)',
+                'User-Agent': 'voyager-beta (flutter_map; hybrid search)',
               },
               body: 'data=${Uri.encodeQueryComponent(body)}',
             )
@@ -457,7 +457,7 @@ class HybridSearchService {
           .get(
             uri,
             headers: {
-              'User-Agent': 'untitled/0.1.0-beta (https://github.com/Lucifer11144/Untitled)',
+              'User-Agent': 'voyager/0.1.0-beta (https://github.com/Lucifer11144/voyager)',
               'Accept-Language': 'en',
             },
           )
@@ -705,3 +705,4 @@ class HybridSearchService {
     return results;
   }
 }
+
