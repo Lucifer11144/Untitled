@@ -75,3 +75,6 @@ ios/Flutter/flutter_assets.dart
 **/flutter_export_environment.sh
 *.iml
 .idea/
+
+# One-time data-prep cache (GeoNames dumps, ~16 MB)
+scripts/.cache/

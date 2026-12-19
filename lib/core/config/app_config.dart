@@ -74,7 +74,8 @@ class AppConfig {
   static const int modelSizeMb = 430;
 
   static const List<String> appAttributions = [
-    'OpenStreetMap contributors',
+    'OpenStreetMap contributors (ODbL 1.0)',
+    'GeoNames (CC BY 4.0) — Tamil Nadu place dataset',
     'Esri canvas basemaps',
     'flutter_map · MapLibre-compatible tooling',
     'EOxCloudless / Copernicus Sentinel',

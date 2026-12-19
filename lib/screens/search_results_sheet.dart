@@ -78,7 +78,14 @@ class SearchResultsSheet extends StatelessWidget {
                 separatorBuilder: (_, _) => const Hairline(indent: 56),
                 itemBuilder: (context, index) {
                   final place = results[index];
-                  return _ResultRow(place: place, onTap: onChoose);
+                  return _ResultRow(
+                    key: ValueKey(
+                      '${place.name}@${place.latitude.toStringAsFixed(4)},'
+                      '${place.longitude.toStringAsFixed(4)}',
+                    ),
+                    place: place,
+                    onTap: onChoose,
+                  );
                 },
               ),
             ),
@@ -89,7 +96,7 @@ class SearchResultsSheet extends StatelessWidget {
 }
 
 class _ResultRow extends StatelessWidget {
-  const _ResultRow({required this.place, required this.onTap});
+  const _ResultRow({super.key, required this.place, required this.onTap});
 
   final SearchPlace place;
   final void Function(SearchPlace place) onTap;

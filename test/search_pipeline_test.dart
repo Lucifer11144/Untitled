@@ -190,7 +190,7 @@ void main() {
     });
 
     test(
-      'photon url is location-biased with zoom 14, scale 0.2 and limit 20',
+      'photon url is location-biased and bbox-limited to Tamil Nadu',
       () {
         final url = HybridSearchService.buildPhotonUrl(
           query: 'coffee shop',
@@ -198,10 +198,14 @@ void main() {
           lon: -0.1278,
         );
         expect(url, contains('location_bias_scale=0.2'));
-        expect(url, contains('limit=20'));
+        expect(url, contains('limit=15'));
         expect(url, contains('zoom=14'));
         expect(url, contains('lat=51.5074'));
         expect(url, contains('lon=-0.1278'));
+        expect(
+          Uri.parse(url).queryParameters['bbox'],
+          '76.23,8.07,80.35,13.56',
+        );
       },
     );
 

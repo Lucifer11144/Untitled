@@ -63,7 +63,16 @@ class UntitledMap extends StatefulWidget {
 class _UntitledMapState extends State<UntitledMap>
     with SingleTickerProviderStateMixin {
   final MapController _controller = MapController();
-  static const _origin = LatLng(51.5074, -0.1278);
+
+  /// Home view: Chennai, Tamil Nadu.
+  static const _origin = LatLng(13.0827, 80.2707);
+
+  /// One provider per tile layer. Building these inside `build()` created a
+  /// fresh image cache on every rebuild, which re-downloaded tiles and caused
+  /// visible stutter. `TileLayer` disposes the provider it is given, so the
+  /// base and traffic layers must not share an instance.
+  late final NetworkTileProvider _baseTileProvider = NetworkTileProvider();
+  late final NetworkTileProvider _trafficTileProvider = NetworkTileProvider();
 
   late final AnimationController _glide = AnimationController(
     vsync: this,
@@ -112,10 +121,17 @@ class _UntitledMapState extends State<UntitledMap>
       current = _origin;
       currentZoom = zoom;
     }
+    // Never glide past the active style's cap (16.5 on paper/midnight/
+    // blueprint/transit/traffic) or the requested focus zoom.
+    final style = MapTileStyle.forLayout(
+      widget.layout,
+      Theme.of(context).brightness,
+    );
+    final targetZoom = zoom.clamp(3.0, style.maxZoom);
     _glideFrom = current;
     _glideTo = LatLng(lat, lng);
     _glideFromZoom = currentZoom;
-    _glideToZoom = zoom;
+    _glideToZoom = targetZoom;
     _glideActive = true;
     _glide.forward(from: 0);
   }
@@ -246,7 +262,7 @@ class _UntitledMapState extends State<UntitledMap>
               maxZoom: style.maxZoom,
               maxNativeZoom: style.maxNativeZoom?.toInt() ?? style.maxZoom.toInt(),
               userAgentPackageName: 'com.jigyasa.app',
-              tileProvider: NetworkTileProvider(),
+              tileProvider: _baseTileProvider,
               tileBuilder: style.filter == null
                   ? null
                   : (context, tileWidget, tile) => ColorFiltered(
@@ -263,7 +279,7 @@ class _UntitledMapState extends State<UntitledMap>
                   maxZoom: style.maxZoom,
                   maxNativeZoom: style.maxNativeZoom?.toInt() ?? style.maxZoom.toInt(),
                   userAgentPackageName: 'com.jigyasa.app',
-                  tileProvider: NetworkTileProvider(),
+                  tileProvider: _trafficTileProvider,
                 ),
               ),
             if (widget.route != null)
@@ -372,8 +388,24 @@ class _UntitledMapState extends State<UntitledMap>
     );
   }
 
+  List<Marker>? _pinMarkersCache;
+  List<Place>? _pinMarkersFor;
+  String? _pinMarkersSelected;
+  Color? _pinMarkersInk;
+  Color? _pinMarkersAccent;
+
+  /// Memoized: the map rebuilds on every camera tick, but the pin widgets
+  /// only change when the pin list, selection, or palette changes.
   List<Marker> _searchPinMarkers(AppColors colors) {
-    return [
+    final cached = _pinMarkersCache;
+    if (cached != null &&
+        identical(widget.searchPins, _pinMarkersFor) &&
+        widget.selectedSearchPinKey == _pinMarkersSelected &&
+        colors.ink == _pinMarkersInk &&
+        colors.accent == _pinMarkersAccent) {
+      return cached;
+    }
+    final markers = [
       for (final place in widget.searchPins)
         Marker(
           point: LatLng(place.latitude, place.longitude),
@@ -381,6 +413,7 @@ class _UntitledMapState extends State<UntitledMap>
           height: 76,
           alignment: Alignment.topCenter,
           child: _SearchPin(
+            key: ValueKey(_pinKey(place)),
             place: place,
             colors: colors,
             selected: _pinKey(place) == widget.selectedSearchPinKey,
@@ -390,6 +423,12 @@ class _UntitledMapState extends State<UntitledMap>
           ),
         ),
     ];
+    _pinMarkersCache = markers;
+    _pinMarkersFor = widget.searchPins;
+    _pinMarkersSelected = widget.selectedSearchPinKey;
+    _pinMarkersInk = colors.ink;
+    _pinMarkersAccent = colors.accent;
+    return markers;
   }
 
   static String _pinKey(Place place) =>
@@ -397,12 +436,12 @@ class _UntitledMapState extends State<UntitledMap>
 
   List<Marker> _transitMarkers(AppColors colors) {
     const stations = <({String name, double lat, double lng})>[
-      (name: 'King’s Cross', lat: 51.5308, lng: -0.1238),
-      (name: 'Euston', lat: 51.5282, lng: -0.1337),
-      (name: 'Oxford Circus', lat: 51.5152, lng: -0.1419),
-      (name: 'Bank', lat: 51.5133, lng: -0.0886),
-      (name: 'Waterloo', lat: 51.5031, lng: -0.1132),
-      (name: 'Liverpool St', lat: 51.5178, lng: -0.0823),
+      (name: 'Chennai Central', lat: 13.0827, lng: 80.2755),
+      (name: 'Chennai Egmore', lat: 13.0784, lng: 80.2612),
+      (name: 'Chennai Beach', lat: 13.0924, lng: 80.2856),
+      (name: 'Guindy', lat: 13.0067, lng: 80.2206),
+      (name: 'Tambaram', lat: 12.9249, lng: 80.1000),
+      (name: 'Chennai Airport', lat: 12.9941, lng: 80.1709),
     ];
     return [
       for (final station in stations)
@@ -549,6 +588,7 @@ class _IncidentMarker extends StatelessWidget {
 /// Search-result pin: category-coloured teardrop with optional label.
 class _SearchPin extends StatelessWidget {
   const _SearchPin({
+    super.key,
     required this.place,
     required this.colors,
     required this.selected,

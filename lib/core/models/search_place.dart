@@ -22,6 +22,7 @@ class SearchPlace {
     this.suburb = '',
     this.city = '',
     this.poiClass = '',
+    this.population = 0,
   });
 
   final String name;
@@ -48,6 +49,10 @@ class SearchPlace {
 
   /// OSM class (e.g. shop, amenity) carried for category badges.
   final String poiClass;
+
+  /// Population from the bundled GeoNames/Overpass dataset (0 when unknown).
+  /// Drives importance ranking so major places surface first.
+  final int population;
 
   final double? distanceMeters;
   final double? avgRating;
@@ -79,6 +84,7 @@ class SearchPlace {
         suburb: suburb,
         city: city,
         poiClass: poiClass,
+        population: population,
         distanceMeters: meters ?? distanceMeters,
         avgRating: rating ?? avgRating,
         reviewCount: reviews ?? reviewCount,
@@ -117,6 +123,7 @@ class SearchPlace {
     if (suburb.isNotEmpty) 'suburb': suburb,
     if (city.isNotEmpty) 'city': city,
     if (poiClass.isNotEmpty) 'poiClass': poiClass,
+    if (population > 0) 'population': population,
     if (avgRating != null) 'avgRating': avgRating,
     if (reviewCount > 0) 'reviewCount': reviewCount,
     'source': source.name,
@@ -137,6 +144,7 @@ class SearchPlace {
     suburb: json['suburb'] as String? ?? '',
     city: json['city'] as String? ?? '',
     poiClass: json['poiClass'] as String? ?? '',
+    population: (json['population'] as num?)?.toInt() ?? 0,
     avgRating: (json['avgRating'] as num?)?.toDouble(),
     reviewCount: (json['reviewCount'] as num?)?.toInt() ?? 0,
     source: SearchSource.values.firstWhere(

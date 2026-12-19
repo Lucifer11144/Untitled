@@ -103,6 +103,16 @@ class PlaceDetailsSheet extends StatelessWidget {
                         color: colors.muted,
                       ),
                     ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${place.latitude.toStringAsFixed(6)}, '
+                      '${place.longitude.toStringAsFixed(6)}',
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: colors.muted,
+                        fontFamily: 'JetBrainsMono',
+                        letterSpacing: 0.2,
+                      ),
+                    ),
                     if (place.distanceLabel.isNotEmpty) ...[
                       const SizedBox(height: 6),
                       Text(

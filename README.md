@@ -116,10 +116,13 @@ lib/
     theme/app_themes.dart  centralized Hive/Bloom/Glass/Graphite tokens (x Light/Dark)
     services/                routing (ORS), traffic (TomTom), AI, search,
                              secret store, storage, feedback, model manager
+    services/tn_places_store.dart  offline Tamil Nadu place index
     widgets/common.dart      shared theme-aware widgets
   screens/                   login, onboarding, map shell, settings, …
   widgets/untitled_map.dart  flutter_map shell, GPS puck, search pins
 test/                        login, onboarding/theme, settings, search tests
+scripts/build_tn_places.py   one-time data prep for the TN dataset
+assets/data/tn_places.json   bundled TN places (GeoNames + Overpass)
 ```
 
 The Android/iOS package ID remains **`com.jigyasa.app`** on purpose so the
@@ -152,3 +155,31 @@ basemaps (Esri, HERE, Garmin, © OpenStreetMap contributors). Satellite:
 EOxCloudless by EOX IT Services GmbH (modified Copernicus Sentinel data 2025),
 CC BY-NC-SA 4.0. Terrain: OpenTopoMap (CC-BY-SA). See the in-app About screen
 for full credits.
+
+### Offline Tamil Nadu place index
+
+Search is offline-first. A one-time prep script builds
+`assets/data/tn_places.json` (~43k places, ~3 MB) from:
+
+- **GeoNames** `IN.zip` — Tamil Nadu rows (`admin1_code == 25`), populated
+  places plus spots and landmarks. **CC BY 4.0** (<https://www.geonames.org/>).
+- **Overpass API** — named bus stations, railway stations, hospitals, colleges,
+  universities, tourist attractions and places of worship. From
+  **OpenStreetMap contributors**, **ODbL 1.0**
+  (<https://www.openstreetmap.org/copyright>).
+
+Both are credited in the app's About screen. The generated file is committed;
+the script is only needed to refresh it:
+
+```bash
+python scripts/build_tn_places.py                  # full build
+python scripts/build_tn_places.py --skip-overpass  # GeoNames only
+python scripts/build_tn_places.py --skip-geonames  # Overpass only
+```
+
+Standard library only. Downloaded dumps and raw Overpass payloads are cached
+under `scripts/.cache/` (git-ignored), and `--refresh-overpass` forces a
+re-download. The app loads the JSON once off the UI thread and answers
+keystrokes from memory with prefix matching (Tamil script + Latin aliases);
+live Photon/Overpass/Nominatim results are biased to the Tamil Nadu bbox and
+merged on top.

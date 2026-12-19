@@ -8,6 +8,7 @@ import '../services/places_firebase_service.dart';
 import 'search_query.dart';
 import 'search_ranking.dart' hide haversineMeters;
 import 'seen_places_store.dart';
+import 'tn_places_store.dart';
 
 /// Bundled offline dataset for instant fuzzy suggestions (same London
 /// places the app shipped with; enriched with cuisine/brand/street tags).
@@ -108,6 +109,7 @@ class HybridSearchService {
     http.Client? client,
     PlacesFirebaseService? placesFirebase,
     this._seenPlaces,
+    this._tnPlaces,
   }) : _client = client ?? http.Client(),
        _placesFirebase = placesFirebase ?? const PlacesFirebaseService();
 
@@ -124,6 +126,13 @@ class HybridSearchService {
   final http.Client _client;
   final PlacesFirebaseService _placesFirebase;
   final SeenPlacesStore? _seenPlaces;
+  final TnPlacesStore? _tnPlaces;
+
+  /// Tamil Nadu bounding box as `minLon,minLat,maxLon,maxLat` (Photon order).
+  static const String tnBbox = '76.23,8.07,80.35,13.56';
+
+  /// Maximum instant suggestions shown while the live APIs run.
+  static const int instantLimit = 15;
 
   /// Exposed so [SearchProvider] can read the cache without crossing privacy.
   SeenPlacesStore? get seenPlaces => _seenPlaces;
@@ -179,7 +188,7 @@ class HybridSearchService {
     required String query,
     required double lat,
     required double lon,
-    int limit = 20,
+    int limit = 15,
   }) {
     return Uri.parse('https://photon.komoot.io/api/')
         .replace(
@@ -187,6 +196,7 @@ class HybridSearchService {
             'q': query,
             'lat': '$lat',
             'lon': '$lon',
+            'bbox': tnBbox,
             'zoom': '14',
             'location_bias_scale': '0.2',
             'limit': '$limit',
@@ -323,31 +333,48 @@ class HybridSearchService {
     return stale() ? local : merged;
   }
 
-  /// Instant offline tier: bundled dataset fuzzy matches + seen cache.
+  /// Instant offline tier, in priority order:
+  ///  1. Bundled Tamil Nadu dataset (prefix-ranked, up to 10).
+  ///  2. The user's seen-places cache.
+  ///  3. The tiny legacy sample set, so an empty cache still answers.
+  ///
+  /// Never touches the network, so it is safe to run on every keystroke.
   List<SearchPlace> instantLocal(String query, double refLat, double refLon) {
     final results = <SearchPlace>[];
-    results.addAll(
-      FuzzySearch.searchLocal(
-        query,
-        localDatasetTemplates,
-      ).map((p) => _stamp(p, refLat, refLon)),
+    final seen = <String>{};
+
+    void add(SearchPlace place, {double? distance}) {
+      final stamped = place.withDistance(
+        distance ??
+            haversineMeters(refLat, refLon, place.latitude, place.longitude),
+      );
+      if (seen.add(stamped.dedupKey)) results.add(stamped);
+    }
+
+    final tn =
+        _tnPlaces?.search(
+          query,
+          limit: 10,
+          refLat: refLat,
+          refLon: refLon,
+        ) ??
+        const <SearchPlace>[];
+    for (final place in tn) {
+      add(place, distance: place.distanceMeters);
+    }
+
+    final cached = (_seenPlaces?.cachedPlaces ?? const <SearchPlace>[]).where(
+      (p) => FuzzySearch.scorePlace(query, p) >= 0.45,
     );
-    final cached = (_seenPlaces?.cachedPlaces ?? const [])
-        .where((p) => FuzzySearch.scorePlace(query, p) >= 0.45)
-        .map(
-          (p) => p.withDistance(
-            haversineMeters(refLat, refLon, p.latitude, p.longitude),
-          ),
-        );
-    results.addAll(cached);
-    results.sort((a, b) {
-      final sa = FuzzySearch.scorePlace(query, a);
-      final sb = FuzzySearch.scorePlace(query, b);
-      final byScore = sb.compareTo(sa);
-      if (byScore != 0) return byScore;
-      return (a.distanceMeters ?? 1e12).compareTo(b.distanceMeters ?? 1e12);
-    });
-    return results;
+    for (final place in cached) {
+      add(place);
+    }
+
+    for (final place in FuzzySearch.searchLocal(query, localDatasetTemplates)) {
+      add(place);
+    }
+
+    return results.take(instantLimit).toList();
   }
 
   SearchPlace _stamp(SearchPlace place, double lat, double lon) => place
@@ -400,7 +427,7 @@ class HybridSearchService {
     try {
       final response = await _client
           .get(Uri.parse(buildPhotonUrl(query: query, lat: lat, lon: lon)))
-          .timeout(const Duration(seconds: 15));
+          .timeout(const Duration(seconds: 8));
       if (response.statusCode != 200) return const [];
       return parsePhoton(response.body);
     } catch (_) {

@@ -113,11 +113,23 @@ abstract final class FuzzySearch {
   static String normalize(String input) {
     final buffer = StringBuffer();
     for (final rune in input.toLowerCase().runes) {
-      final ch = String.fromCharCode(rune);
-      buffer.write(_accents[ch] ?? ch);
+      if (_isWordRune(rune)) {
+        final ch = String.fromCharCode(rune);
+        buffer.write(_accents[ch] ?? ch);
+      } else {
+        buffer.write(' ');
+      }
     }
-    return buffer.toString().replaceAll(RegExp(r'[^a-z0-9 ]'), ' ');
+    return buffer.toString().replaceAll(RegExp(r'\s+'), ' ').trim();
   }
+
+  /// Keeps Latin, digits, Latin-1/Extended and the Tamil block so Tamil
+  /// queries survive normalization (the old `[^a-z0-9]` strip erased them).
+  static bool _isWordRune(int rune) =>
+      (rune >= 0x61 && rune <= 0x7A) || // a-z
+      (rune >= 0x30 && rune <= 0x39) || // 0-9
+      (rune >= 0x0B80 && rune <= 0x0BFF) || // Tamil
+      (rune >= 0xC0 && rune <= 0x24F); // Latin-1 Supplement / Extended
 
   static List<String> tokensOf(String input) =>
       normalize(input).split(RegExp(r'\s+')).where((t) => t.isNotEmpty).toList();

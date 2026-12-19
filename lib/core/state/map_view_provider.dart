@@ -61,8 +61,9 @@ class MapViewProvider extends ChangeNotifier {
   String? _trafficError;
 
   // Camera + search-result pins (consumed by the map widget).
-  double cameraCenterLat = 51.5074;
-  double cameraCenterLng = -0.1278;
+  // Defaults to Chennai, Tamil Nadu; GPS/theme changes do not overwrite it.
+  double cameraCenterLat = 13.0827;
+  double cameraCenterLng = 80.2707;
   DateTime? _lastCameraNotify;
   ({double lat, double lng, double zoom, int seq})? flyToRequest;
   ({double south, double west, double north, double east, int seq})?
