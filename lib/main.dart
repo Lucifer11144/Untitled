@@ -41,7 +41,14 @@ Future<void> main() async {
 
   final secrets = SecretStore(prefs);
   final routing = RoutingService(secrets);
-  final mapView = MapViewProvider();
+  final busSchedule = BusScheduleStore();
+  final tnPlaces = TnPlacesStore();
+  final hybridSearch = HybridSearchService(
+    placesFirebase: const PlacesFirebaseService(),
+    seenPlaces: SeenPlacesStore(prefs),
+    tnPlaces: tnPlaces,
+  );
+  final mapView = MapViewProvider(hybridSearch);
   final location = LocationProvider();
   final navigation = NavigationProvider(
     location: location,
@@ -49,8 +56,6 @@ Future<void> main() async {
     routing: routing,
     settings: settings,
   );
-  final busSchedule = BusScheduleStore();
-  final tnPlaces = TnPlacesStore();
   final ttsSettings = TtsSettings(prefs);
   final voicePackManager = VoicePackManager(prefs);
   final tts = SystemTtsProvider();
@@ -58,11 +63,6 @@ Future<void> main() async {
     navigation: navigation,
     settings: settings,
     tts: tts,
-  );
-  final hybridSearch = HybridSearchService(
-    placesFirebase: const PlacesFirebaseService(),
-    seenPlaces: SeenPlacesStore(prefs),
-    tnPlaces: tnPlaces,
   );
   // Kick off the offline indexes without blocking the first frame.
   unawaited(tnPlaces.load());

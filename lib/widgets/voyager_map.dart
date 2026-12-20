@@ -31,6 +31,8 @@ class VoyagerMap extends StatefulWidget {
     this.searchPins = const [],
     this.selectedSearchPinKey,
     this.onSearchPinTap,
+    this.nearbyPlaces = const [],
+    this.onNearbyPlaceTap,
     this.flyToRequest,
     this.fitBoundsRequest,
     this.onUserPan,
@@ -46,6 +48,8 @@ class VoyagerMap extends StatefulWidget {
   final List<Place> searchPins;
   final String? selectedSearchPinKey;
   final ValueChanged<Place>? onSearchPinTap;
+  final List<Place> nearbyPlaces;
+  final ValueChanged<Place>? onNearbyPlaceTap;
   final ({double lat, double lng, double zoom, int seq})? flyToRequest;
   final ({double south, double west, double north, double east, int seq})?
   fitBoundsRequest;
@@ -357,6 +361,8 @@ class _VoyagerMapState extends State<VoyagerMap>
                     ),
                 ],
               ),
+            if (widget.nearbyPlaces.isNotEmpty)
+              MarkerLayer(markers: _nearbyPlaceMarkers(colors)),
           ],
         ),
         if (!style.isDark &&
@@ -429,6 +435,27 @@ class _VoyagerMapState extends State<VoyagerMap>
     _pinMarkersInk = colors.ink;
     _pinMarkersAccent = colors.accent;
     return markers;
+  }
+
+  /// Memoized markers for nearby places (shops, theatres, etc.).
+  List<Marker> _nearbyPlaceMarkers(AppColors colors) {
+    return [
+      for (final place in widget.nearbyPlaces)
+        Marker(
+          point: LatLng(place.latitude, place.longitude),
+          width: 150,
+          height: 76,
+          alignment: Alignment.topCenter,
+          child: _NearbyPlaceMarker(
+            key: ValueKey('${place.latitude.toStringAsFixed(5)},${place.longitude.toStringAsFixed(5)}|${place.name}'),
+            place: place,
+            colors: colors,
+            onTap: widget.onNearbyPlaceTap == null
+                ? null
+                : () => widget.onNearbyPlaceTap!(place),
+          ),
+        ),
+    ];
   }
 
   static String _pinKey(Place place) =>
@@ -665,6 +692,97 @@ class _SearchPin extends StatelessWidget {
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Nearby place marker: category-coloured teardrop with distance badge.
+class _NearbyPlaceMarker extends StatelessWidget {
+  const _NearbyPlaceMarker({
+    super.key,
+    required this.place,
+    required this.colors,
+    this.onTap,
+  });
+
+  final Place place;
+  final AppColors colors;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final distance = place.subtitle.isNotEmpty ? place.subtitle : '';
+    return GestureDetector(
+      onTap: onTap,
+      behavior: HitTestBehavior.opaque,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            constraints: const BoxConstraints(maxWidth: 146),
+            padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+            decoration: BoxDecoration(
+              color: colors.ink,
+              borderRadius: BorderRadius.circular(999),
+              border: Border.all(color: colors.surface, width: 1.2),
+            ),
+            child: Text(
+              place.name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelSmall?.copyWith(
+                color: colors.surface,
+                fontSize: 10,
+                letterSpacing: 0.2,
+              ),
+            ),
+          ),
+          if (distance.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+              decoration: BoxDecoration(
+                color: colors.accent.withValues(alpha: 0.15),
+                borderRadius: BorderRadius.circular(6),
+                border: Border.all(color: colors.accent, width: 1),
+              ),
+              child: Text(
+                distance,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelSmall?.copyWith(
+                  color: colors.accent,
+                  fontSize: 9,
+                  letterSpacing: 0.1,
+                ),
+              ),
+            ),
+          ],
+          const SizedBox(height: 4),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: colors.accent,
+              shape: BoxShape.circle,
+              border: Border.all(color: colors.surface, width: 2.5),
+              boxShadow: [
+                BoxShadow(
+                  color: colors.ink.withValues(alpha: 0.3),
+                  blurRadius: 8,
+                  offset: const Offset(0, 3),
+                ),
+              ],
+            ),
+            child: Icon(
+              Icons.place_rounded,
+              size: 15,
+              color: colors.onAccent,
+            ),
+          ),
+        ],
       ),
     );
   }

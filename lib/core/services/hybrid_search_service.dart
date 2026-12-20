@@ -10,6 +10,76 @@ import 'search_ranking.dart' hide haversineMeters;
 import 'seen_places_store.dart';
 import 'tn_places_store.dart';
 
+/// Common POI categories for nearby-place discovery. Each maps an OSM
+/// Overpass filter to a human-readable label so users can filter what they
+/// want to see around them (shops, theatres, cafes, pharmacies, etc.).
+class NearbyCategory {
+  const NearbyCategory({
+    required this.label,
+    required this.overpassFilter,
+    this.iconName = 'place',
+  });
+
+  final String label;
+  final String overpassFilter; // raw Overpass node/way/relation filter
+  final String iconName; // Material icon name, resolved by UI layer
+
+  /// All available categories, ordered by typical relevance.
+  static final List<NearbyCategory> all = [
+    NearbyCategory(
+      label: 'Shops',
+      overpassFilter: SearchIntent.grocery.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Cafes',
+      overpassFilter: SearchIntent.coffee.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Restaurants',
+      overpassFilter: SearchIntent.food.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Pharmacies',
+      overpassFilter: SearchIntent.pharmacy.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Parks',
+      overpassFilter: SearchIntent.parks.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Theatres',
+      overpassFilter:
+          'nwr["tourism"~"theatre|cinema|theme_park|attraction"];'
+          'nwr["leisure"~"stadium|nightclub|adult_gaming_centre"];',
+    ),
+    NearbyCategory(
+      label: 'Fuel & EV',
+      overpassFilter: SearchIntent.fuel.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'ATM & Bank',
+      overpassFilter: SearchIntent.atm.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Salon',
+      overpassFilter: SearchIntent.salon.overpassFilter,
+    ),
+    NearbyCategory(
+      label: 'Gym',
+      overpassFilter: SearchIntent.gym.overpassFilter,
+    ),
+  ];
+
+  /// Finds a category by its display label.
+  static NearbyCategory? byLabel(String label) {
+    try {
+      return all.firstWhere((c) => c.label.toLowerCase() == label.toLowerCase());
+    } catch (_) {
+      return null;
+    }
+  }
+}
+
 /// Bundled offline dataset for instant fuzzy suggestions (same London
 /// places the app shipped with; enriched with cuisine/brand/street tags).
 const localDatasetTemplates = <SearchPlace>[
@@ -204,6 +274,100 @@ class HybridSearchService {
           },
         )
         .toString();
+  }
+
+  // ------------------------------------------------------------- nearby places
+
+  /// Searches for Points of Interest (POIs) near [lat]/[lon] within
+  /// [radiusMeters] using the Overpass API. Returns all matching places
+  /// across the requested [categories] (defaults to all categories).
+  ///
+  /// Results are de-duplicated by name+distance and stamped with distance
+  /// from the reference point. No Photon/Nominatim calls are made — this is
+  /// a pure Overpass radius scan so it stays fast and cache-friendly.
+  Future<List<SearchPlace>> searchNearbyPlaces({
+    required double lat,
+    required double lon,
+    double radiusMeters = 2000,
+    List<NearbyCategory>? categories,
+  }) async {
+    final cats = categories ?? NearbyCategory.all;
+    if (cats.isEmpty) return const [];
+
+    final generation = ++_generation;
+    bool stale() => generation != _generation;
+
+    // Build one Overpass query per category and run them in parallel.
+    final futures = <Future<List<SearchPlace>>>[];
+    for (final cat in cats) {
+      final around =
+          'around:${radiusMeters.toInt()},${lat.toString()},${lon.toString()}';
+      final query = '''
+[out:json][timeout:18];
+(
+  ${cat.overpassFilter}($around);
+);
+out center tags 40;
+''';
+      futures.add(
+        _postOverpass(query).catchError((_) => const <SearchPlace>[]),
+      );
+    }
+
+    final allResults = <SearchPlace>[];
+    final results = await Future.wait(futures);
+    for (final r in results) {
+      if (stale()) break;
+      allResults.addAll(r);
+    }
+    if (stale()) return const [];
+
+    // De-duplicate by name+distance across categories.
+    final deduped = <SearchPlace>[];
+    final seen = <String>{};
+    for (final place in allResults) {
+      final key = place.dedupKey;
+      if (seen.add(key)) {
+        deduped.add(
+          place.withDistance(
+            haversineMeters(lat, lon, place.latitude, place.longitude),
+          ),
+        );
+      }
+    }
+
+    // Sort by distance (nearest first) for nearby discovery.
+    deduped.sort((a, b) {
+      final da = a.distanceMeters ?? double.infinity;
+      final db = b.distanceMeters ?? double.infinity;
+      return da.compareTo(db);
+    });
+
+    return deduped.take(60).toList();
+  }
+
+  /// Posts an Overpass QL query and parses the result into SearchPlaces.
+  Future<List<SearchPlace>> _postOverpass(String body) async {
+    for (final endpoint in overpassEndpoints) {
+      try {
+        final response = await _client
+            .post(
+              Uri.parse(endpoint),
+              headers: {
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Accept': 'application/json',
+                'User-Agent': 'voyager-beta (flutter_map; nearby places)',
+              },
+              body: 'data=${Uri.encodeQueryComponent(body)}',
+            )
+            .timeout(const Duration(seconds: 18));
+        if (response.statusCode != 200) continue;
+        return parseOverpass(response.body, kind: QueryKind.category);
+      } catch (_) {
+        continue; // try the next mirror
+      }
+    }
+    return const [];
   }
 
   // ------------------------------------------------------------- main entry

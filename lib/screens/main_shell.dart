@@ -235,6 +235,62 @@ class _MainShellState extends State<MainShell> {
     context.read<SearchProvider>().searchHere(center.lat, center.lon);
   }
 
+  /// Searches for nearby places (shops, theatres, restaurants, etc.) around
+  /// the user's current GPS fix, or the map centre if GPS is unavailable.
+  Future<void> _findNearbyPlaces() async {
+    final map = context.read<MapViewProvider>();
+    final location = context.read<LocationProvider>();
+    final fix = location.fix;
+    if (fix == null) {
+      if (!mounted) return;
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Location unavailable — pan the map, then try again.'),
+          ),
+        );
+      return;
+    }
+    await map.searchNearby(
+      lat: fix.latitude,
+      lon: fix.longitude,
+      radiusMeters: 2000,
+    );
+    if (!mounted) return;
+    if (map.nearbyPlaces.isNotEmpty) {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        builder: (_) => _NearbyPlacesSheet(
+          places: map.nearbyPlaces,
+          onChoose: (place) {
+            map.showSearchPins([place]);
+            Navigator.of(context).pop();
+            _chooseSearchPlace(
+              SearchPlace(
+                name: place.name,
+                subtitle: place.subtitle,
+                categoryLabel: place.category,
+                latitude: place.latitude,
+                longitude: place.longitude,
+              ),
+            );
+          },
+        ),
+      );
+    } else {
+      ScaffoldMessenger.maybeOf(context)
+        ?..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('No nearby places found. Try a larger area.'),
+          ),
+        );
+    }
+  }
+
   bool _showAreaPill(SearchProvider search, MapViewProvider map) {
     if (search.lastQuery.isEmpty || search.lastCenter == null) return false;
     if (search.hasQuery) return false; // dropdown is active instead
@@ -427,6 +483,15 @@ class _MainShellState extends State<MainShell> {
                     searchPins: map.searchPins,
                     selectedSearchPinKey: map.selectedSearchPinKey,
                     onSearchPinTap: (place) {
+                      map.selectSearchPin(_pinKey(place));
+                      map.requestFlyTo(
+                        place.latitude,
+                        place.longitude,
+                        zoom: 15.5,
+                      );
+                    },
+                    nearbyPlaces: map.nearbyPlaces,
+                    onNearbyPlaceTap: (place) {
                       map.selectSearchPin(_pinKey(place));
                       map.requestFlyTo(
                         place.latitude,
@@ -642,6 +707,15 @@ class _MainShellState extends State<MainShell> {
                   icon: Icons.alt_route_rounded,
                   tooltip: 'Route mode: ${map.routeMode.displayLabel}',
                   onTap: _openRouteModeSelector,
+                ),
+                const SizedBox(height: 10),
+                MonoCircleButton(
+                  icon: Icons.place_rounded,
+                  tooltip: map.loadingNearby
+                      ? 'Finding nearby places…'
+                      : 'Nearby places',
+                  onTap: map.loadingNearby ? null : _findNearbyPlaces,
+                  filled: map.nearbyPlaces.isNotEmpty,
                 ),
               ],
             ),
@@ -1539,6 +1613,257 @@ class _RouteCardState extends State<_RouteCard> {
             ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Bottom sheet listing nearby places discovered around the user's location.
+class _NearbyPlacesSheet extends StatelessWidget {
+  const _NearbyPlacesSheet({
+    required this.places,
+    required this.onChoose,
+  });
+
+  final List<Place> places;
+  final ValueChanged<Place> onChoose;
+
+  IconData _iconFor(String category) {
+    final c = category.toLowerCase();
+    if (c.contains('shop') ||
+        c.contains('supermarket') ||
+        c.contains('convenience') ||
+        c.contains('grocery')) {
+      return Icons.shopping_bag_rounded;
+    }
+    if (c.contains('coffee') || c.contains('cafe')) {
+      return Icons.local_cafe_rounded;
+    }
+    if (c.contains('food') || c.contains('restaurant')) {
+      return Icons.restaurant_rounded;
+    }
+    if (c.contains('pharmacy') || c.contains('hospital')) {
+      return Icons.local_pharmacy_rounded;
+    }
+    if (c.contains('park') || c.contains('garden')) {
+      return Icons.park_rounded;
+    }
+    if (c.contains('theatre') || c.contains('cinema')) {
+      return Icons.movie_rounded;
+    }
+    if (c.contains('fuel') || c.contains('charging')) {
+      return Icons.local_gas_station_rounded;
+    }
+    if (c.contains('atm') || c.contains('bank')) {
+      return Icons.account_balance_rounded;
+    }
+    if (c.contains('salon') || c.contains('barber')) {
+      return Icons.style_rounded;
+    }
+    if (c.contains('gym') || c.contains('fitness')) {
+      return Icons.fitness_center_rounded;
+    }
+    return Icons.place_rounded;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>().settings;
+    final colors = AppColors.forSettings(settings);
+    final theme = Theme.of(context);
+
+    return DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.5,
+      maxChildSize: 0.85,
+      minChildSize: 0.35,
+      builder: (_, controller) => Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+          boxShadow: [
+            BoxShadow(
+              color: colors.ink.withValues(alpha: 0.2),
+              blurRadius: 24,
+              offset: const Offset(0, -10),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              margin: const EdgeInsets.only(top: 12, bottom: 8),
+              width: 36,
+              height: 4,
+              decoration: BoxDecoration(
+                color: colors.hairline,
+                borderRadius: BorderRadius.circular(2),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: colors.accentSoft,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: colors.hairline),
+                    ),
+                    child: Icon(
+                      Icons.place_rounded,
+                      size: 20,
+                      color: colors.accent,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Nearby Places',
+                          style: theme.textTheme.titleLarge?.copyWith(
+                            color: colors.ink,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          '${places.length} place${places.length == 1 ? '' : 's'} found',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: colors.muted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Close',
+                    visualDensity: VisualDensity.compact,
+                    onPressed: () => Navigator.of(context).pop(),
+                    icon: Icon(
+                      Icons.close_rounded,
+                      size: 20,
+                      color: colors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Expanded(
+              child: places.isEmpty
+                  ? Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.place_rounded,
+                            size: 48,
+                            color: colors.muted.withValues(alpha: 0.5),
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'No nearby places found',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: colors.ink,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            'Try moving the map to a different area.',
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: colors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : ListView.separated(
+                      controller: controller,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      itemCount: places.length,
+                      separatorBuilder: (_, _) =>
+                          const Hairline(indent: 16),
+                      itemBuilder: (context, index) {
+                        final place = places[index];
+                        return InkWell(
+                          key: ValueKey(
+                            '${place.name}@${place.latitude.toStringAsFixed(4)},'
+                            '${place.longitude.toStringAsFixed(4)}',
+                          ),
+                          onTap: () {
+                            onChoose(place);
+                            Navigator.of(context).pop();
+                          },
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 4,
+                              vertical: 12,
+                            ),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Container(
+                                  width: 36,
+                                  height: 36,
+                                  decoration: BoxDecoration(
+                                    color: colors.accentSoft,
+                                    shape: BoxShape.circle,
+                                    border: Border.all(color: colors.hairline),
+                                  ),
+                                  child: Icon(
+                                    _iconFor(place.category),
+                                    size: 18,
+                                    color: colors.ink,
+                                  ),
+                                ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        place.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: theme.textTheme.titleMedium,
+                                      ),
+                                      if (place.subtitle.isNotEmpty) ...[
+                                        const SizedBox(height: 2),
+                                        Text(
+                                          place.subtitle,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(color: colors.muted),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (place.distanceLabel != null)
+                                  Text(
+                                    place.distanceLabel!,
+                                    style: theme.textTheme.labelSmall
+                                        ?.copyWith(
+                                      color: colors.accent,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        );
+                      },
+                    ),
+            ),
+          ],
+        ),
       ),
     );
   }

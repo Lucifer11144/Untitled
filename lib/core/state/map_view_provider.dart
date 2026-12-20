@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/models.dart';
 import '../models/route_mode.dart';
 import '../models/search_place.dart';
+import '../services/hybrid_search_service.dart';
 import '../services/routing_service.dart';
 import '../services/traffic_service.dart';
 
@@ -74,6 +75,15 @@ class MapViewProvider extends ChangeNotifier {
   List<Place> _searchPins = const [];
   String? _selectedSearchPinKey;
 
+  // Nearby places state
+  List<Place> _nearbyPlaces = const [];
+  bool _loadingNearby = false;
+  String? _nearbyError;
+
+  MapViewProvider(this._hybrid);
+
+  final HybridSearchService _hybrid;
+
   Place? get destination => _destination;
   RouteResult? get route => _route;
   RouteMode get routeMode => _routeMode;
@@ -83,6 +93,13 @@ class MapViewProvider extends ChangeNotifier {
 
   List<Place> get searchPins => _searchPins;
   String? get selectedSearchPinKey => _selectedSearchPinKey;
+
+  /// Nearby places discovered around the user's location.
+  List<Place> get nearbyPlaces => _nearbyPlaces;
+  /// Whether a nearby-places search is in flight.
+  bool get loadingNearby => _loadingNearby;
+  /// Error message from the last nearby-places search, if any.
+  String? get nearbyError => _nearbyError;
 
   /// Updates the map-centre fallback used to bias/tokenize search.
   /// Notifies listeners only when the move is significant (>~250 m) or
@@ -149,6 +166,57 @@ class MapViewProvider extends ChangeNotifier {
     if (_searchPins.isEmpty && _selectedSearchPinKey == null) return;
     _searchPins = const [];
     _selectedSearchPinKey = null;
+    notifyListeners();
+  }
+
+  /// Searches for nearby places (shops, theatres, restaurants, etc.) around
+  /// [lat]/[lon] within [radiusMeters]. Results are stored as [nearbyPlaces]
+  /// and can be rendered as map markers.
+  Future<void> searchNearby({
+    required double lat,
+    required double lon,
+    double radiusMeters = 2000,
+    List<NearbyCategory>? categories,
+  }) async {
+    _loadingNearby = true;
+    _nearbyError = null;
+    _nearbyPlaces = const [];
+    notifyListeners();
+
+    try {
+      final results = await _hybrid.searchNearbyPlaces(
+        lat: lat,
+        lon: lon,
+        radiusMeters: radiusMeters,
+        categories: categories,
+      );
+      if (_loadingNearby) {
+        _nearbyPlaces = results
+            .map((s) => Place(
+                  name: s.name,
+                  subtitle: s.subtitle,
+                  category: s.categoryLabel,
+                  latitude: s.latitude,
+                  longitude: s.longitude,
+                  accessibility: const [],
+                  distanceMeters: s.distanceMeters,
+                ))
+            .toList();
+        _nearbyError = null;
+      }
+    } catch (e) {
+      _nearbyError = e.toString();
+    } finally {
+      _loadingNearby = false;
+      notifyListeners();
+    }
+  }
+
+  /// Clears all nearby places from the map state.
+  void clearNearbyPlaces() {
+    if (_nearbyPlaces.isEmpty && _nearbyError == null) return;
+    _nearbyPlaces = const [];
+    _nearbyError = null;
     notifyListeners();
   }
 

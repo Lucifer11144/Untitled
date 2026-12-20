@@ -8,6 +8,7 @@ class Place {
     required this.latitude,
     required this.longitude,
     this.accessibility = const [],
+    this.distanceMeters,
   });
 
   final String name;
@@ -16,6 +17,14 @@ class Place {
   final double latitude;
   final double longitude;
   final List<String> accessibility;
+  final double? distanceMeters;
+
+  String? get distanceLabel {
+    final meters = distanceMeters;
+    if (meters == null) return null;
+    if (meters < 1000) return '${meters.round()} m';
+    return '${(meters / 1000).toStringAsFixed(1)} km';
+  }
 }
 
 /// A single turn-by-turn maneuver along a route.
