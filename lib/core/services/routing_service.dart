@@ -69,9 +69,11 @@ class RoutingService {
     return false;
   }
 
-  /// The backends in preference order. ORS handles walk / car / bicycle;
-  /// TomTom handles motorcycle (Bike).
+  /// The backends in preference order. OSRM (free, no key) handles walk /
+  /// car / bicycle with road-following geometry. ORS handles walk / car /
+  /// bicycle when a key is present. TomTom handles motorcycle (Bike).
   List<RouteBackend> _backends() => [
+        OsrmBackend(),
         OrsBackend(this),
         TomTomBackend(this),
       ];
@@ -547,5 +549,167 @@ String _orsStepType(String? type, {double? bearing}) {
       return 'continue';
     default:
       return 'continue';
+  }
+}
+
+/// Open Source Routing Machine (OSRM) backend: free, no API key required.
+/// Returns road-following geometry for car, foot, and bicycle profiles.
+///
+/// Public demo server: https://router.project-osrm.org
+/// Rate limit: reasonable usage only (not for production at scale).
+class OsrmBackend implements RouteBackend {
+  static const _baseUrl = 'https://router.project-osrm.org';
+
+  /// Maps our [RouteMode] to an OSRM profile. Returns null when the mode
+  /// isn't supported by OSRM (e.g. bus, train, motorcycle).
+  static String? _osrmProfile(RouteMode mode) {
+    switch (mode.travelMode) {
+      case TravelMode.car:
+        return 'driving';
+      case TravelMode.walk:
+        return 'walking';
+      case TravelMode.bicycle:
+        return 'cycling';
+      case TravelMode.bus:
+      case TravelMode.transit:
+      case TravelMode.train:
+      case TravelMode.bike:
+        return null;
+    }
+  }
+
+  @override
+  bool supports(RouteMode mode) => _osrmProfile(mode) != null;
+
+  @override
+  Future<RouteResult?> route({
+    required Place origin,
+    required Place destination,
+    required RouteMode mode,
+    required bool accessibleRouting,
+    required List<String> preferences,
+  }) async {
+    final profile = _osrmProfile(mode);
+    if (profile == null) return null;
+
+    final uri = Uri.parse(
+      '$_baseUrl/route/v1/$profile/'
+      '${origin.longitude},${origin.latitude};'
+      '${destination.longitude},${destination.latitude}',
+    ).replace(queryParameters: {
+      'overview': 'full',
+      'geometries': 'geojson',
+      'steps': 'true',
+      'annotations': 'false',
+    });
+
+    final response = await http
+        .get(uri)
+        .timeout(const Duration(seconds: 18));
+
+    if (response.statusCode != 200) {
+      throw RoutingException('OSRM returned ${response.statusCode}.');
+    }
+
+    final payload = jsonDecode(response.body) as Map<String, dynamic>;
+    final routes = payload['routes'] as List?;
+    if (routes == null || routes.isEmpty) {
+      throw const RoutingException('No route was returned for these points.');
+    }
+    final route = routes.first as Map<String, dynamic>;
+    final geometry = route['geometry'] as Map<String, dynamic>?;
+    final coordinates = geometry?['coordinates'] as List?;
+
+    final points = <(double, double)>[];
+    if (coordinates != null) {
+      for (final pair in coordinates) {
+        if (pair is List && pair.length >= 2) {
+          points.add(((pair[1] as num).toDouble(), (pair[0] as num).toDouble()));
+        }
+      }
+    }
+
+    // Parse step-by-step maneuvers from OSRM legs.
+    final maneuvers = <RouteManeuver>[];
+    final legs = route['legs'] as List?;
+    if (legs != null && legs.isNotEmpty) {
+      final firstLeg = legs.first as Map?;
+      final steps = firstLeg?['steps'] as List?;
+      if (steps != null) {
+        for (final step in steps) {
+          if (step is! Map) continue;
+          final maneuver = step['maneuver'] as Map?;
+          if (maneuver == null) continue;
+          final type = maneuver['type'] as String?;
+          final modifier = maneuver['modifier'] as String?;
+          final instruction = maneuver['instruction'] as String? ?? '';
+          final bearing = (maneuver['bearing_after'] as num?)?.toDouble();
+          maneuvers.add(RouteManeuver(
+            type: _osrmStepType(type, modifier: modifier, bearing: bearing),
+            instruction: instruction,
+            distanceMeters: (step['distance'] as num?)?.toDouble() ?? 0,
+            latitude: points.isNotEmpty ? points.first.$1 : 0,
+            longitude: points.isNotEmpty ? points.first.$2 : 0,
+            bearing: bearing,
+          ));
+        }
+      }
+    }
+
+    return RouteResult(
+      distanceMeters: (route['distance'] as num?)?.toDouble() ?? 0,
+      durationSeconds: (route['duration'] as num?)?.toDouble() ?? 0,
+      geometry: points,
+      summary: 'Road route via OSRM',
+      maneuvers: maneuvers,
+    );
+  }
+
+  String _osrmStepType(String? type, {String? modifier, double? bearing}) {
+    switch (type) {
+      case 'depart':
+        return 'depart';
+      case 'arrive':
+        return 'arrive';
+      case 'roundabout':
+        return 'roundabout';
+      case 'continue':
+        return 'continue';
+      case 'turn':
+        // Infer direction from modifier or bearing.
+        switch (modifier) {
+          case 'left':
+            return 'turn_left';
+          case 'right':
+            return 'turn_right';
+          case 'slight left':
+            return 'slight_left';
+          case 'slight right':
+            return 'slight_right';
+          case 'uturn':
+            return 'uturn';
+          case 'straight':
+          case null:
+            break;
+        }
+        if (bearing != null) {
+          var b = bearing % 360;
+          if (b < 0) b += 360;
+          if (b > 330 || b < 30) return 'continue';
+          if (b > 30 && b < 90) return 'slight_right';
+          if (b >= 90 && b <= 150) return 'turn_right';
+          if (b > 150 && b < 210) return 'uturn';
+          if (b >= 210 && b <= 270) return 'turn_left';
+          if (b > 270 && b < 330) return 'slight_left';
+        }
+        return 'continue';
+      case 'merge':
+      case 'fork':
+      case 'name':
+      case 'notification':
+        return 'continue';
+      default:
+        return 'continue';
+    }
   }
 }
