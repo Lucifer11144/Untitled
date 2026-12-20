@@ -28,8 +28,6 @@
 	<true/>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>Voyager uses your location to centre the map on you and to show nearer search results first.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Voyager uses the camera for augmented-reality navigation overlays.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Voyager uses the microphone for optional voice commands with the AI assistant.</string>
 	<key>UIApplicationSceneManifest</key>

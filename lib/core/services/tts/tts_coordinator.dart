@@ -84,7 +84,7 @@ class TtsCoordinator extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Manually speak a message (e.g. from AR scene assist).
+  /// Manually speak a navigation message.
   Future<void> speakNow(String text, {String? language}) async {
     await _speak(text, language);
   }

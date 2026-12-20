@@ -43,7 +43,7 @@ class _TtsSettingsScreenState extends State<TtsSettingsScreen> {
               SettingsRow(
                 icon: Icons.volume_up_rounded,
                 title: 'Voice guidance',
-                subtitle: 'Speak navigation cues and AR descriptions aloud',
+                subtitle: 'Speak navigation cues aloud',
                 trailing: Switch(
                   value: ttsSettings.voiceGuidance,
                   onChanged: (value) =>

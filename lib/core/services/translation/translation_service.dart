@@ -1,7 +1,7 @@
 /// Interface for on-device text translation.
 ///
 /// Implementations must run fully on-device and must not send text over the
-/// network. Used to translate navigation cues and AR descriptions into the
+/// network. Used to translate navigation cues into the
 /// user's selected language for non-literate users.
 abstract class TranslationService {
   /// Whether a translation engine is loaded and ready.
