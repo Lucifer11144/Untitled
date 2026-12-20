@@ -8,18 +8,21 @@ class LocationFix {
     required this.longitude,
     this.accuracyMeters,
     this.heading,
+    this.speedMps,
   });
 
   final double latitude;
   final double longitude;
   final double? accuracyMeters;
   final double? heading;
+  final double? speedMps; // metres per second, from geolocator Position.speed
 
   static LocationFix fromPosition(Position position) => LocationFix(
         latitude: position.latitude,
         longitude: position.longitude,
         accuracyMeters: position.accuracy > 0 ? position.accuracy : null,
         heading: position.heading.isFinite ? position.heading : null,
+        speedMps: position.speed.isFinite ? position.speed : null,
       );
 }
 

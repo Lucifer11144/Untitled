@@ -14,6 +14,9 @@ import 'core/services/seen_places_store.dart';
 import 'core/services/storage_service.dart';
 import 'core/services/tn_places_store.dart';
 import 'core/services/traffic_service.dart';
+import 'core/services/tts/system_tts_provider.dart';
+import 'core/services/tts/tts_coordinator.dart';
+import 'core/services/tts/voice_pack_manager.dart';
 import 'core/services/voice_recorder.dart';
 import 'core/services/voice_service.dart';
 import 'core/state/auth_provider.dart';
@@ -22,6 +25,7 @@ import 'core/state/map_view_provider.dart';
 import 'core/state/navigation_provider.dart';
 import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
+import 'core/state/tts_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'extensions/reclaim-buses/legacy/bus_schedule_store.dart';
 import 'screens/login_screen.dart';
@@ -39,8 +43,22 @@ Future<void> main() async {
   final routing = RoutingService(secrets);
   final mapView = MapViewProvider();
   final location = LocationProvider();
+  final navigation = NavigationProvider(
+    location: location,
+    mapView: mapView,
+    routing: routing,
+    settings: SettingsProvider(prefs),
+  );
   final busSchedule = BusScheduleStore();
   final tnPlaces = TnPlacesStore();
+  final ttsSettings = TtsSettings(prefs);
+  final voicePackManager = VoicePackManager(prefs);
+  final tts = SystemTtsProvider();
+  final ttsCoordinator = TtsCoordinator(
+    navigation: navigation,
+    settings: SettingsProvider(prefs),
+    tts: tts,
+  );
   final hybridSearch = HybridSearchService(
     placesFirebase: const PlacesFirebaseService(),
     seenPlaces: SeenPlacesStore(prefs),
@@ -57,14 +75,11 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: mapView),
         ChangeNotifierProvider.value(value: location),
-        ChangeNotifierProvider(
-          create: (_) => NavigationProvider(
-            location: location,
-            mapView: mapView,
-            routing: routing,
-            settings: SettingsProvider(prefs),
-          ),
-        ),
+        ChangeNotifierProvider.value(value: navigation),
+        ChangeNotifierProvider.value(value: ttsSettings),
+        ChangeNotifierProvider.value(value: voicePackManager),
+        Provider.value(value: tts),
+        ChangeNotifierProvider.value(value: ttsCoordinator),
         ChangeNotifierProvider.value(value: busSchedule),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(

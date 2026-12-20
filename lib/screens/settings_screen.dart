@@ -25,6 +25,7 @@ import 'notifications_screen.dart';
 import 'report_problem_screen.dart';
 import 'route_mode_sheet.dart';
 import 'storage_screen.dart';
+import 'tts_settings_screen.dart';
 import 'updates_screen.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -228,6 +229,12 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ? 'Local model ready · ${settings.modelSizeMb.round()} MB'
                     : 'Local model, optional API keys',
                 onTap: () => push(const AiSettingsScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.volume_up_rounded,
+                title: 'Voice & TTS',
+                subtitle: 'Voice guidance, language, and voice packs',
+                onTap: () => push(const TtsSettingsScreen()),
               ),
               SettingsRow(
                 icon: Icons.storage_outlined,

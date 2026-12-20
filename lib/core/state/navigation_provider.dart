@@ -98,11 +98,12 @@ class NavigationProvider extends ChangeNotifier {
   /// Current guidance cue consumed by the UI and voice service.
   NavigationCue get currentCue {
     final route = mapView.route;
+    final fix = location.fix;
     return NavigationCue(
       maneuver: _nextManeuver,
       distanceMeters: _distanceToNextManeuver,
       etaSeconds: route != null ? route.durationSeconds : 0,
-      speedKph: 0,
+      speedKph: (fix?.speedMps ?? 0) * 3.6,
       state: _state,
     );
   }
