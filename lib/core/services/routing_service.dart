@@ -115,11 +115,8 @@ class RoutingService {
       );
     }
 
-    final anyKey = await hasOrsKey || await hasTomTomKey;
-    if (!anyKey) {
-      return _previewRoute(origin, destination, mode);
-    }
-
+    // OSRM is tried first — it needs no API key and returns road-following
+    // geometry. ORS/TomTom keys are only needed as fallbacks.
     for (final backend in _backends()) {
       if (!backend.supports(mode)) continue;
       try {

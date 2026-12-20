@@ -302,10 +302,17 @@ class HybridSearchService {
     for (final cat in cats) {
       final around =
           'around:${radiusMeters.toInt()},${lat.toString()},${lon.toString()}';
+      // Apply the around filter to each nwr/way/node selector in the filter
+      // string, so multi-selector filters (e.g. theatre) all stay within radius.
+      final selectors = cat.overpassFilter
+          .split(';')
+          .where((s) => s.trim().isNotEmpty)
+          .map((s) => '${s.trim()}($around);')
+          .join('\n  ');
       final query = '''
 [out:json][timeout:18];
 (
-  ${cat.overpassFilter}($around);
+  $selectors
 );
 out center tags 40;
 ''';
