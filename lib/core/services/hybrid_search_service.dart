@@ -2,13 +2,13 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../models/search_place.dart';
-import '../services/fuzzy_search.dart';
-import '../services/places_firebase_service.dart';
-import 'search_query.dart';
-import 'search_ranking.dart' hide haversineMeters;
-import 'seen_places_store.dart';
-import 'tn_places_store.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
+import 'package:voyager/core/services/places_firebase_service.dart';
+import 'package:voyager/core/services/search_query.dart';
+import 'package:voyager/core/services/search_ranking.dart' hide haversineMeters;
+import 'package:voyager/core/services/seen_places_store.dart';
+import 'package:voyager/core/services/tn_places_store.dart';
 
 /// Common POI categories for nearby-place discovery. Each maps an OSM
 /// Overpass filter to a human-readable label so users can filter what they

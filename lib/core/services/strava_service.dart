@@ -16,8 +16,8 @@ import 'dart:convert';
 import 'package:flutter_appauth/flutter_appauth.dart';
 import 'package:http/http.dart' as http;
 
-import '../config/app_config.dart';
-import 'secret_store.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/services/secret_store.dart';
 
 /// A Strava access/refresh token pair.
 class StravaToken {

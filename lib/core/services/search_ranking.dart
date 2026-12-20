@@ -1,8 +1,8 @@
 import 'dart:math' as math;
 
-import '../models/search_place.dart';
-import '../services/fuzzy_search.dart';
-import '../services/search_query.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
+import 'package:voyager/core/services/search_query.dart';
 
 /// Result after merging two hits of the same place from different sources.
 class _MergePick {

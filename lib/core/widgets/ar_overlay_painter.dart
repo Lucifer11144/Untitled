@@ -2,7 +2,7 @@ import 'dart:math';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../services/ar_sensor_controller.dart';
+import 'package:voyager/core/services/ar_sensor_controller.dart';
 
 /// Paints the AR navigation HUD over the live camera feed.
 ///

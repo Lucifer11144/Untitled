@@ -2,10 +2,10 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../config/app_config.dart';
-import '../models/models.dart';
-import 'routing_service.dart';
-import 'secret_store.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/services/routing_service.dart';
+import 'package:voyager/core/services/secret_store.dart';
 
 /// TomTom traffic provider. The UI talks to this adapter only, so another
 /// provider can be added later without changing the map layout.

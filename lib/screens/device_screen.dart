@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../core/widgets/common.dart';
+import 'package:voyager/core/widgets/common.dart';
 
 class DeviceScreen extends StatelessWidget {
   const DeviceScreen({super.key});

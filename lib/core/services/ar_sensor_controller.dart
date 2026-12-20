@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:sensors_plus/sensors_plus.dart';
 
-import '../models/models.dart';
+import 'package:voyager/core/models/models.dart';
 
 /// The most recent bearing fix produced by the sensor fusion pipeline.
 class ARFix {

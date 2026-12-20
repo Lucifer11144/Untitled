@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/services/ai_service.dart';
-import '../core/services/voice_recorder.dart';
-import '../core/services/voice_service.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
-import 'ai_settings_screen.dart';
+import 'package:voyager/core/services/ai_service.dart';
+import 'package:voyager/core/services/voice_recorder.dart';
+import 'package:voyager/core/services/voice_service.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/screens/ai_settings_screen.dart';
 
 class AssistantSheet extends StatefulWidget {
   const AssistantSheet({super.key});

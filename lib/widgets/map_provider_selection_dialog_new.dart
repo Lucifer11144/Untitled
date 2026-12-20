@@ -1,7 +1,7 @@
-﻿import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/settings_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
 
 /// First-launch modal: asks the user to pick their default map provider.
 ///

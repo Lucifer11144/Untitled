@@ -4,12 +4,12 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/settings_provider.dart';
-import '../core/widgets/common.dart';
-import '../extensions/extension_bridge.dart';
-import '../extensions/extension_models.dart';
-import 'extension_details_screen.dart';
-import 'extension_launcher.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/extensions/extension_bridge.dart';
+import 'package:voyager/extensions/extension_models.dart';
+import 'package:voyager/screens/extension_details_screen.dart';
+import 'package:voyager/screens/extension_launcher.dart';
 
 class ExtensionsScreen extends StatefulWidget {
   const ExtensionsScreen({super.key});

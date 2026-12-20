@@ -1,7 +1,7 @@
 import 'dart:ui';
 
-import '../config/app_config.dart';
-import '../state/map_view_provider.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
 
 /// A raster tile source plus the presentation tweaks the map applies on top.
 ///

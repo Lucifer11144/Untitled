@@ -1,4 +1,4 @@
-import '../models/search_place.dart';
+import 'package:voyager/core/models/search_place.dart';
 
 /// Category intent understood by the hybrid search pipeline. Each intent
 /// maps user wording (incl. local terms & synonyms) to an OSM filter.

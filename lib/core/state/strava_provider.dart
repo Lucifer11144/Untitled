@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../services/strava_service.dart';
+import 'package:voyager/core/services/strava_service.dart';
 
 /// Strava provider — exposes Strava OAuth2 state and activity upload to the UI.
 ///

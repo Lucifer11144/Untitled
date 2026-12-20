@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../extensions/extension_models.dart';
-import 'in_app_webview_screen.dart';
+import 'package:voyager/extensions/extension_models.dart';
+import 'package:voyager/screens/in_app_webview_screen.dart';
 
 /// The official in-app websites for the built-in extension integrations.
 const Map<String, String> extensionWebsites = {

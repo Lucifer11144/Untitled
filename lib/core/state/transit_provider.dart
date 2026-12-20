@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../services/transit_service.dart';
+import 'package:voyager/core/services/transit_service.dart';
 
 /// Transit (GTFS) provider — exposes transit data to the UI.
 ///

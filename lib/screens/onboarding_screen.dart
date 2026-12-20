@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/data/onboarding_questions.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import 'main_shell.dart';
+import 'package:voyager/core/data/onboarding_questions.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/screens/main_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
   const OnboardingScreen({super.key});

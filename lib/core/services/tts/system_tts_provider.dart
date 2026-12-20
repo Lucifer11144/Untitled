@@ -1,6 +1,6 @@
 import 'package:flutter_tts/flutter_tts.dart';
 
-import 'tts_service.dart';
+import 'package:voyager/core/services/tts/tts_service.dart';
 
 /// System TTS provider using `flutter_tts`. Runs fully on-device, no network,
 /// no API key. This is the zero-config fallback for voice guidance and AR

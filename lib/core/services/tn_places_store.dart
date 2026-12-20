@@ -4,8 +4,8 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
-import '../models/search_place.dart';
-import 'fuzzy_search.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
 
 /// Compact row payload produced by `scripts/build_tn_places.py`.
 ///

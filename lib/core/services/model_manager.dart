@@ -4,7 +4,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
-import '../config/app_config.dart';
+import 'package:voyager/core/config/app_config.dart';
 
 class ModelDownloadProgress {
   const ModelDownloadProgress({

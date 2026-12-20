@@ -4,14 +4,14 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/config/app_config.dart';
-import '../core/services/model_manager.dart';
-import '../core/services/secret_store.dart';
-import '../core/services/voice_recorder.dart';
-import '../core/services/voice_service.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/services/model_manager.dart';
+import 'package:voyager/core/services/secret_store.dart';
+import 'package:voyager/core/services/voice_recorder.dart';
+import 'package:voyager/core/services/voice_service.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
 
 class AiSettingsScreen extends StatefulWidget {
   const AiSettingsScreen({super.key});

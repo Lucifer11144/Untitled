@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/settings_provider.dart';
-import '../core/state/transit_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/state/transit_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
 
 /// Transit settings: enable/disable GTFS layer, choose which routes to show.
 class TransitSettingsScreen extends StatefulWidget {

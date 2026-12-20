@@ -2,8 +2,8 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
-import '../state/app_settings.dart';
-import 'secret_store.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/services/secret_store.dart';
 
 class AiAssistantService {
   AiAssistantService(this._secrets);

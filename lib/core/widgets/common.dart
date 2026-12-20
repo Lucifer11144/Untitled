@@ -3,8 +3,8 @@ import 'dart:ui';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../state/settings_provider.dart';
-import '../theme/app_theme.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
 
 void showAppToast(BuildContext context, String message) {
   final messenger = ScaffoldMessenger.maybeOf(context);

@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/models.dart';
-import '../models/route_mode.dart';
-import '../models/search_place.dart';
-import '../services/hybrid_search_service.dart';
-import '../services/routing_service.dart';
-import '../services/traffic_service.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/models/route_mode.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/hybrid_search_service.dart';
+import 'package:voyager/core/services/routing_service.dart';
+import 'package:voyager/core/services/traffic_service.dart';
 
 enum MapLayout {
   ink('Ink', 'Monochrome streets, quietly drawn'),

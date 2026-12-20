@@ -5,9 +5,9 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter_tts/flutter_tts.dart';
 import 'package:http/http.dart' as http;
 
-import '../config/app_config.dart';
-import '../state/app_settings.dart';
-import 'secret_store.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/services/secret_store.dart';
 
 /// Lightweight voice AI assistant.
 ///

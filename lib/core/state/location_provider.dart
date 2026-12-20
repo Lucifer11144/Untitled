@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../services/location_service.dart';
+import 'package:voyager/core/services/location_service.dart';
 
 enum LocationUiState { idle, locating, following, denied }
 

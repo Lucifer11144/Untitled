@@ -5,11 +5,11 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../core/services/feedback_service.dart';
-import '../core/state/auth_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
+import 'package:voyager/core/services/feedback_service.dart';
+import 'package:voyager/core/state/auth_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
 
 class ReportProblemScreen extends StatefulWidget {
   const ReportProblemScreen({super.key});

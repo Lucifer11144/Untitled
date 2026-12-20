@@ -7,13 +7,13 @@ import 'package:flutter/services.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/map_view_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/services/ar_sensor_controller.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/ar_overlay_painter.dart';
-import '../core/widgets/common.dart';
-import '../core/models/models.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/services/ar_sensor_controller.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/ar_overlay_painter.dart';
+import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/core/models/models.dart';
 
 /// Live camera-based AR walking / turn-by-turn navigation.
 ///

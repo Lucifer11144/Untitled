@@ -3,8 +3,8 @@ import 'dart:ui' as ui show Paint, Path, PaintingStyle;
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../state/app_settings.dart';
-import '../state/settings_provider.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/state/settings_provider.dart';
 
 /// The four selectable themes, in the exact order shown in Appearance.
 enum AppThemeId {

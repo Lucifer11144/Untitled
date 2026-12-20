@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 
-import '../models/search_place.dart';
-import '../services/fuzzy_search.dart';
-import '../services/hybrid_search_service.dart';
-import '../services/search_query.dart';
+import 'package:voyager/core/models/search_place.dart';
+import 'package:voyager/core/services/fuzzy_search.dart';
+import 'package:voyager/core/services/hybrid_search_service.dart';
+import 'package:voyager/core/services/search_query.dart';
 
 /// Search-dropdown state: instant local fuzzy hits first, then the
 /// merged Overpass + Photon (+ Nominatim fallback) results when they land.

@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-import '../theme/app_theme.dart';
-import 'app_settings.dart';
-import '../models/route_mode.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/models/route_mode.dart';
 
 class SettingsProvider extends ChangeNotifier {
   SettingsProvider(this._prefs) {

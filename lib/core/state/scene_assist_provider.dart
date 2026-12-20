@@ -1,6 +1,6 @@
 import 'package:flutter/foundation.dart';
 
-import '../services/scene_assist_service.dart';
+import 'package:voyager/core/services/scene_assist_service.dart';
 
 /// Scene assist provider — exposes on-device scene analysis to the UI.
 ///

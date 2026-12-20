@@ -1,13 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/services/routing_service.dart';
-import '../core/services/secret_store.dart';
-import '../core/services/traffic_service.dart';
-import '../core/state/map_view_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
+import 'package:voyager/core/services/routing_service.dart';
+import 'package:voyager/core/services/secret_store.dart';
+import 'package:voyager/core/services/traffic_service.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
 
 class DataSourcesScreen extends StatefulWidget {
   const DataSourcesScreen({super.key});

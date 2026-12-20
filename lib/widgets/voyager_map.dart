@@ -6,12 +6,12 @@ import 'package:latlong2/latlong.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/map/map_styles.dart';
-import '../core/models/models.dart';
-import '../core/services/location_service.dart';
-import '../core/state/map_view_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
+import 'package:voyager/core/map/map_styles.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/services/location_service.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
 
 /// A keyless map with selectable styles: Ink and Blueprint tint the tiles
 /// through filters, while Paper, Midnight, Streets and the imagery bases keep

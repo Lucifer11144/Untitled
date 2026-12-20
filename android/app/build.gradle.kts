@@ -27,6 +27,11 @@ android {
         // flag during build.
         versionCode = flutter.versionCode
         versionName = flutter.versionName
+        // Required by flutter_appauth / AppAuth for the Strava OAuth redirect
+        // URI `voyager://oauth/callback` (must be lowercase).
+        manifestPlaceholders.putAll(
+            mapOf("appAuthRedirectScheme" to "voyager")
+        )
     }
 
     buildTypes {

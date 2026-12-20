@@ -16,7 +16,7 @@ import 'dart:math' as math;
 import 'package:camera/camera.dart';
 import 'package:flutter/foundation.dart';
 
-import '../services/tts/tts_service.dart';
+import 'package:voyager/core/services/tts/tts_service.dart';
 
 /// An obstacle cue detected by scene analysis.
 class SceneCue {

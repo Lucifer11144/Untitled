@@ -2,10 +2,10 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
-import '../core/widgets/common.dart';
-import '../extensions/extension_bridge.dart';
-import '../extensions/extension_models.dart';
-import 'extension_launcher.dart';
+import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/extensions/extension_bridge.dart';
+import 'package:voyager/extensions/extension_models.dart';
+import 'package:voyager/screens/extension_launcher.dart';
 
 /// Metadata and load-status details for an installed extension. The primary
 /// action opens the extension's website in the reusable in-app WebView.

@@ -3,10 +3,10 @@ import 'dart:math' as math;
 
 import 'package:http/http.dart' as http;
 
-import '../config/app_config.dart';
-import '../models/models.dart';
-import '../models/route_mode.dart';
-import 'secret_store.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/models/route_mode.dart';
+import 'package:voyager/core/services/secret_store.dart';
 
 class ProviderTestResult {
   const ProviderTestResult({required this.success, required this.message});

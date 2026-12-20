@@ -1,6 +1,6 @@
 import 'dart:convert';
 
-import '../models/route_mode.dart';
+import 'package:voyager/core/models/route_mode.dart';
 
 class AppSettings {
   /// Bumped when stored defaults need a one-time migration.

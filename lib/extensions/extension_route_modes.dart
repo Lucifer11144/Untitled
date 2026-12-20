@@ -1,6 +1,6 @@
-import '../core/models/route_mode.dart';
-import 'extension_bridge.dart';
-import 'extension_models.dart';
+import 'package:voyager/core/models/route_mode.dart';
+import 'package:voyager/extensions/extension_bridge.dart';
+import 'package:voyager/extensions/extension_models.dart';
 
 /// Snapshot of installed extensions that back route-mode entries.
 class ExtensionRouteModes {

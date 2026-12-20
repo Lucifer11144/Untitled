@@ -19,7 +19,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
-import '../models/transit_route.dart';
+import 'package:voyager/core/models/transit_route.dart';
 
 /// GTFS data container loaded from the bundled asset.
 class GtfsData {

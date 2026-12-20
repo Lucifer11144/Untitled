@@ -1,10 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
-import '../core/config/app_config.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
+import 'package:voyager/core/config/app_config.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
 import 'package:provider/provider.dart';
 
 class AboutScreen extends StatelessWidget {

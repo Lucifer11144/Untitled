@@ -1,9 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../state/app_settings.dart';
-import 'app_themes.dart';
+import 'package:voyager/core/state/app_settings.dart';
+import 'package:voyager/core/theme/app_themes.dart';
 
-export 'app_themes.dart'
+export 'package:voyager/core/theme/app_themes.dart'
     show AppColors, AppThemeId, ThemeBackdrop;
 
 /// Builds the Material theme from the centralized tokens in

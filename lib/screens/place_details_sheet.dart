@@ -1,14 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/location_provider.dart';
-import '../core/state/map_view_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/services/routing_service.dart';
-import '../core/theme/app_theme.dart';
-import '../core/widgets/common.dart';
-import '../core/models/models.dart';
-import '../core/models/search_place.dart';
+import 'package:voyager/core/state/location_provider.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/services/routing_service.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/models/search_place.dart';
 
 /// Place details bottom sheet: address, category, distance, rating,
 /// Directions (OpenRouteService).

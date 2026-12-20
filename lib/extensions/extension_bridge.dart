@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart'
     show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/services.dart';
 
-import 'extension_models.dart';
+import 'package:voyager/extensions/extension_models.dart';
 
 /// Thin Dart facade over the native extension host.
 ///

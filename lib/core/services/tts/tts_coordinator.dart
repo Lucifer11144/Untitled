@@ -1,8 +1,8 @@
 import 'package:flutter/foundation.dart';
 
-import '../../state/navigation_provider.dart';
-import '../../state/settings_provider.dart';
-import 'tts_service.dart';
+import 'package:voyager/core/state/navigation_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/services/tts/tts_service.dart';
 
 /// Coordinates speaking navigation cues through [TtsService].
 ///

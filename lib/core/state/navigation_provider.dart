@@ -3,12 +3,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../models/models.dart';
-import '../services/location_service.dart';
-import '../services/routing_service.dart';
-import 'location_provider.dart';
-import 'map_view_provider.dart';
-import 'settings_provider.dart';
+import 'package:voyager/core/models/models.dart';
+import 'package:voyager/core/services/location_service.dart';
+import 'package:voyager/core/services/routing_service.dart';
+import 'package:voyager/core/state/location_provider.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
 
 /// The current phase of a navigation session.
 enum NavigationState {

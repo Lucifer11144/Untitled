@@ -3,13 +3,13 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-import '../core/state/map_view_provider.dart';
-import '../core/state/settings_provider.dart';
-import '../core/theme/app_theme.dart';
-import '../core/models/route_mode.dart';
-import '../extensions/extension_bridge.dart';
-import '../extensions/extension_models.dart';
-import '../extensions/extension_route_modes.dart';
+import 'package:voyager/core/state/map_view_provider.dart';
+import 'package:voyager/core/state/settings_provider.dart';
+import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/models/route_mode.dart';
+import 'package:voyager/extensions/extension_bridge.dart';
+import 'package:voyager/extensions/extension_models.dart';
+import 'package:voyager/extensions/extension_route_modes.dart';
 
 /// Modal sheet that lets the user pick a navigation mode (+ sub-mode) and
 /// persists the choice as the default. The caller re-runs the route with the
