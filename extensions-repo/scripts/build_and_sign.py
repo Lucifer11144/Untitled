@@ -236,11 +236,16 @@ def verify_apk_signer(apksigner: Path, apk: Path) -> str:
         detail = (result.stderr or result.stdout).strip()
         raise PipelineError(f"apksigner could not verify {apk.name}:\n{detail}")
     match = re.search(
-        r"Signer #1 certificate SHA-256 digest:\s*([0-9a-fA-F]{64})",
+        r"Signer #1 certificate SHA-256 digest[^:]*:\s*([0-9a-fA-F]{64})",
+        result.stdout,
+    ) or re.search(
+        r"SHA-256 digest[^:]*:\s*([0-9a-fA-F]{64})",
         result.stdout,
     )
     if not match:
-        raise PipelineError(f"Could not read signer fingerprint from {apk.name}.")
+        raise PipelineError(
+            f"Could not read signer fingerprint from {apk.name}.\n{result.stdout.strip()}"
+        )
     return match.group(1).upper()
 
 
