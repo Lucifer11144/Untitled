@@ -17,7 +17,6 @@ import 'package:voyager/core/services/traffic_service.dart';
 import 'package:voyager/core/services/tts/system_tts_provider.dart';
 import 'package:voyager/core/services/tts/tts_coordinator.dart';
 import 'package:voyager/core/services/tts/voice_pack_manager.dart';
-import 'package:voyager/core/services/scene_assist_service.dart';
 import 'package:voyager/core/services/strava_service.dart';
 import 'package:voyager/core/services/transit_service.dart';
 import 'package:voyager/core/services/voice_recorder.dart';
@@ -27,7 +26,6 @@ import 'package:voyager/core/state/location_provider.dart';
 import 'package:voyager/core/state/map_view_provider.dart';
 import 'package:voyager/core/state/navigation_provider.dart';
 import 'package:voyager/core/state/search_provider.dart';
-import 'package:voyager/core/state/scene_assist_provider.dart';
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/state/strava_provider.dart';
 import 'package:voyager/core/state/transit_provider.dart';
@@ -75,8 +73,6 @@ Future<void> main() async {
   final stravaService = StravaService(secrets);
   final stravaProvider = StravaProvider(stravaService);
   unawaited(stravaProvider.init());
-  final sceneAssistService = SceneAssistService(tts);
-  final sceneAssistProvider = SceneAssistProvider(sceneAssistService);
   // Kick off the offline indexes without blocking the first frame.
   unawaited(tnPlaces.load());
   unawaited(busSchedule.load());
@@ -97,7 +93,6 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: busSchedule),
         ChangeNotifierProvider.value(value: transitProvider),
         ChangeNotifierProvider.value(value: stravaProvider),
-        ChangeNotifierProvider.value(value: sceneAssistProvider),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(
             hybridSearch,
@@ -163,4 +158,3 @@ class _VoyagerAppState extends State<VoyagerApp> {
     );
   }
 }
-

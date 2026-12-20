@@ -87,7 +87,7 @@ class _TransitSettingsScreenState extends State<TransitSettingsScreen> {
                 subtitle: 'Re-parse the bundled transit asset',
                 onTap: () async {
                   await transit.load();
-                  if (!mounted) return;
+                  if (!context.mounted) return;
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text('GTFS data reloaded'),

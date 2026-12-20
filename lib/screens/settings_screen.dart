@@ -25,7 +25,6 @@ import 'package:voyager/screens/notifications_screen.dart';
 import 'package:voyager/screens/report_problem_screen.dart';
 import 'package:voyager/screens/route_mode_sheet.dart';
 import 'package:voyager/screens/storage_screen.dart';
-import 'package:voyager/screens/scene_assist_settings_screen.dart';
 import 'package:voyager/screens/strava_settings_screen.dart';
 import 'package:voyager/screens/transit_settings_screen.dart';
 import 'package:voyager/screens/tts_settings_screen.dart';
@@ -252,12 +251,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: () => push(const StravaSettingsScreen()),
               ),
               SettingsRow(
-                icon: Icons.view_in_ar_rounded,
-                title: 'AR Scene Assist',
-                subtitle: 'On-device camera obstacle cues',
-                onTap: () => push(const SceneAssistSettingsScreen()),
-              ),
-              SettingsRow(
                 icon: Icons.storage_outlined,
                 title: 'Storage',
                 subtitle: 'Maps, cache, and downloads',
@@ -460,4 +453,3 @@ class MapLayoutLabel {
     }
   }
 }
-

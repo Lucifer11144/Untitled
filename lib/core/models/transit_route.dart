@@ -7,6 +7,8 @@
 /// departures during navigation.
 ///
 /// GTFS reference: https://gtfs.org/reference/
+library;
+
 import 'package:material_ui/material_ui.dart';
 
 /// A transit route (e.g. "MTC Route 21C", "Chennai Metro Blue Line").

@@ -10,6 +10,8 @@
 /// network access but only send the user's own activity data.
 ///
 /// Strava API docs: https://developers.strava.com/
+library;
+
 import 'dart:async';
 import 'dart:convert';
 

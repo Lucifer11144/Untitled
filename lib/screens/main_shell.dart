@@ -23,7 +23,6 @@ import 'package:voyager/extensions/extension_bridge.dart';
 import 'package:voyager/extensions/extension_models.dart';
 import 'package:voyager/extensions/extension_route_modes.dart';
 import 'package:voyager/widgets/voyager_map.dart';
-import 'package:voyager/screens/ar_navigation_screen.dart';
 import 'package:voyager/screens/assistant_sheet.dart';
 import 'package:voyager/screens/extension_launcher.dart';
 import 'package:voyager/screens/extensions_screen.dart';
@@ -390,10 +389,6 @@ class _MainShellState extends State<MainShell> {
     );
   }
 
-  /// Pushes the live AR navigation screen.
-  void _openARNavigation() {
-    _push(const ARNavigationScreen());
-  }
 
   /// Opens the route mode selector; on choice, re-runs the active route with
   /// the new mode / sub-mode.
@@ -745,11 +740,6 @@ class _MainShellState extends State<MainShell> {
                     icon: Icons.person_outline_rounded,
                     label: 'Profile',
                     onTap: () => _push(const ProfileScreen()),
-                  ),
-                  _NavItem(
-                    icon: Icons.view_in_ar_rounded,
-                    label: 'AR Nav',
-                    onTap: _openARNavigation,
                   ),
                 ],
               ),
@@ -1868,5 +1858,4 @@ class _NearbyPlacesSheet extends StatelessWidget {
     );
   }
 }
-
 

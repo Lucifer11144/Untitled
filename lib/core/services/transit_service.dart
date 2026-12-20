@@ -12,6 +12,8 @@
 /// route shapes, and scheduled times - suitable for city transit navigation.
 ///
 /// All data is bundled offline; no network calls are made.
+library;
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math' as math;
