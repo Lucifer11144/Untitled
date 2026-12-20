@@ -532,8 +532,8 @@ String _orsStepType(String? type, {double? bearing}) {
     case 'turn':
       // Generic turn: infer direction from bearing when available.
       if (bearing != null) {
-        final b = bearing % 360;
-        if (b < 0) b + 360;
+        var b = bearing % 360;
+        if (b < 0) b += 360;
         if (b > 330 || b < 30) return 'continue';
         if (b > 30 && b < 90) return 'slight_right';
         if (b >= 90 && b <= 150) return 'turn_right';

@@ -47,7 +47,7 @@ Future<void> main() async {
     location: location,
     mapView: mapView,
     routing: routing,
-    settings: SettingsProvider(prefs),
+    settings: settings,
   );
   final busSchedule = BusScheduleStore();
   final tnPlaces = TnPlacesStore();
@@ -56,7 +56,7 @@ Future<void> main() async {
   final tts = SystemTtsProvider();
   final ttsCoordinator = TtsCoordinator(
     navigation: navigation,
-    settings: SettingsProvider(prefs),
+    settings: settings,
     tts: tts,
   );
   final hybridSearch = HybridSearchService(
