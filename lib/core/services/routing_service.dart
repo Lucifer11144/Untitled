@@ -570,9 +570,8 @@ class OsrmBackend implements RouteBackend {
       case TravelMode.bus:
       case TravelMode.transit:
       case TravelMode.train:
+      case TravelMode.bike: // motorcycle — OSRM has no motorcycle profile; falls to TomTom
         return null;
-      case TravelMode.bike:
-        return 'cycling';
     }
   }
 
