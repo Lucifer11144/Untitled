@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -5,10 +7,18 @@ import '../core/state/map_view_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/models/route_mode.dart';
+import '../extensions/extension_bridge.dart';
+import '../extensions/extension_models.dart';
+import '../extensions/extension_route_modes.dart';
 
 /// Modal sheet that lets the user pick a navigation mode (+ sub-mode) and
 /// persists the choice as the default. The caller re-runs the route with the
 /// new mode (e.g. [MapViewProvider.reRoute]).
+///
+/// Installed extensions extend this selector: `Reclaim Buses` replaces `Bus`
+/// and `RailRadar` adds `Train`. Tapping either extension-backed option
+/// returns that mode immediately so the caller can open its website in the
+/// in-app WebView.
 class RouteModeSheet extends StatefulWidget {
   const RouteModeSheet({super.key, required this.current});
 
@@ -20,11 +30,51 @@ class RouteModeSheet extends StatefulWidget {
 
 class _RouteModeSheetState extends State<RouteModeSheet> {
   late RouteMode _selected;
+  ExtensionRouteModes _extensionModes = const ExtensionRouteModes();
+  StreamSubscription<ExtensionState>? _extensionSubscription;
 
   @override
   void initState() {
     super.initState();
     _selected = widget.current;
+    _loadExtensionModes();
+    _extensionSubscription = ExtensionBridge.states.listen(
+      (state) {
+        if (!mounted) return;
+        _applyExtensionModes(ExtensionRouteModes.fromState(state));
+      },
+      onError: (_) {},
+    );
+  }
+
+  Future<void> _loadExtensionModes() async {
+    final modes = await ExtensionRouteModes.load();
+    if (!mounted) return;
+    _applyExtensionModes(modes);
+  }
+
+  void _applyExtensionModes(ExtensionRouteModes modes) {
+    setState(() {
+      _extensionModes = modes;
+      final available = modes.modes;
+      if (!available.any((mode) => mode.id == _selected.id)) {
+        _selected = modes.fallbackFor(_selected);
+      }
+    });
+  }
+
+  void _selectMode(RouteMode mode) {
+    if (_extensionModes.extensionFor(mode) != null) {
+      Navigator.of(context).pop(mode);
+      return;
+    }
+    setState(() => _selected = mode);
+  }
+
+  @override
+  void dispose() {
+    _extensionSubscription?.cancel();
+    super.dispose();
   }
 
   @override
@@ -81,7 +131,7 @@ class _RouteModeSheetState extends State<RouteModeSheet> {
   List<Widget> _buildModeGroups(
       BuildContext context, AppColors colors, ThemeData theme) {
     final groups = <String, List<RouteMode>>{};
-    for (final mode in RouteMode.all) {
+    for (final mode in _extensionModes.modes) {
       groups.putIfAbsent(mode.label, () => []).add(mode);
     }
     final widgets = <Widget>[];
@@ -90,7 +140,7 @@ class _RouteModeSheetState extends State<RouteModeSheet> {
         label: label,
         modes: modes,
         selected: _selected,
-        onModeSelected: (mode) => setState(() => _selected = mode),
+        onModeSelected: _selectMode,
       ));
       widgets.add(const SizedBox(height: 12));
     });
@@ -132,7 +182,7 @@ class _ModeGroup extends StatelessWidget {
         for (final mode in modes) ...[
           _ModeOption(
             mode: mode,
-            selected: mode == selected,
+            selected: mode.id == selected.id,
             onTap: () => onModeSelected(mode),
           ),
           const SizedBox(height: 8),

@@ -206,8 +206,28 @@ class RouteMode {
     ),
   ];
 
+  /// Extension-backed mode shown in place of the default Bus mode when the
+  /// Reclaim Buses extension is installed.
+  static const reclaimBuses = RouteMode._(
+    id: 'bus',
+    label: 'Bus',
+    description: 'Reclaim Buses routes, stops and departures (in-app extension)',
+    icon: Icons.directions_bus_rounded,
+    travelMode: TravelMode.bus,
+  );
+
+  /// Extension-backed mode shown when RailRadar is installed.
+  static const train = RouteMode._(
+    id: 'train',
+    label: 'Train',
+    description: 'RailRadar trains, stations and schedules (in-app extension)',
+    icon: Icons.train_rounded,
+    travelMode: TravelMode.train,
+  );
+
   /// Look up a mode by its persisted id.
   static RouteMode fromId(String id) {
+    if (id == train.id) return train;
     return all.firstWhere(
       (m) => m.id == id,
       orElse: () => all.first,
@@ -226,6 +246,9 @@ class RouteMode {
   /// Bus mode: no road polyline; schedules come from the offline bus store.
   bool get isBus => travelMode == TravelMode.bus;
 
+  /// Train mode (extension-backed RailRadar screen).
+  bool get isTrain => travelMode == TravelMode.train;
+
   /// Emergency driving: guidance only, never overrides traffic rules/signals.
   bool get isEmergency => subMode == 'Emergency';
 
@@ -237,4 +260,4 @@ class RouteMode {
 }
 
 /// Broad travel family, used for preview speeds and the route card label.
-enum TravelMode { walk, bus, car, bike, bicycle }
+enum TravelMode { walk, bus, train, car, bike, bicycle }

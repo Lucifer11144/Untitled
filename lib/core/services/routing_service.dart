@@ -101,6 +101,17 @@ class RoutingService {
         isPreview: true,
       );
     }
+    if (mode.isTrain) {
+      // Extension-backed mode: RailRadar opens its native in-app screen and
+      // has no road-routing profile of its own.
+      return const RouteResult(
+        distanceMeters: 0,
+        durationSeconds: 0,
+        geometry: [],
+        summary: 'Train mode opens the RailRadar website in-app.',
+        isPreview: true,
+      );
+    }
 
     final anyKey = await hasOrsKey || await hasTomTomKey;
     if (!anyKey) {
@@ -210,6 +221,9 @@ class RoutingService {
         // Bus has no road speed; nominal placeholder only (bus returns early
         // above, so this case is unreachable but required for exhaustiveness).
         speedMps = 4.2;
+      case TravelMode.train:
+        // Train mode is extension-backed and opens in-app; nominal placeholder.
+        speedMps = 15.0;
       case TravelMode.bicycle:
         speedMps = 4.2;
       case TravelMode.bike:

@@ -3,8 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart' show AssetBundle, rootBundle;
 
-import '../models/bus_schedule.dart';
-import 'fuzzy_search.dart';
+import 'bus_schedule.dart';
+import '../../../core/services/fuzzy_search.dart';
 
 /// Compact row payload produced by `scripts/build_bus_routes.py`.
 ///

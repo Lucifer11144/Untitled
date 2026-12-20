@@ -39,8 +39,9 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
-    - assets/
-    - assets/data/
+    - assets/data/tn_places.json
+    - assets/data/bus_routes_in.json
+    - assets/extensions/local/
   fonts:
     - family: SourceSerif4
       fonts:

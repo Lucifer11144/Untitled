@@ -3,6 +3,7 @@ package com.jigyasa.app.extensions
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
@@ -31,16 +32,24 @@ internal class ExtensionRepositoryManager(private val context: Context) {
     suspend fun initialize() {
         val prefs = context.extensionDataStore.data.first()
         var repos = parseRepositories(prefs[reposKey].orEmpty())
+            .map { it.copy(url = normalizeRepositoryUrl(it.url)) }
+            .distinctBy { it.url.lowercase() }
         if (repos.none { it.bundled }) {
-            repos = listOf(
-                ExtensionRepository(
-                    url = "asset:///extensions/local/index.json",
-                    signerSha256 = "",
-                    bundled = true,
-                ),
-            ) + repos
-            saveRepositories(repos)
+            repos = listOf(bundledRepository()) + repos
         }
+        // Seed the hosted repository once on first launch. If the user later
+        // removes it, `defaultRepositoryDismissed` stays true across restarts
+        // so we never resurrect a repository they explicitly removed.
+        val hasDefault = repos.any {
+            !it.bundled && sameRepositoryUrl(it.url, DEFAULT_REPOSITORY_URL)
+        }
+        if (!(prefs[defaultRepositoryDismissedKey] ?: false) && !hasDefault) {
+            repos = repos + ExtensionRepository(
+                url = DEFAULT_REPOSITORY_URL,
+                signerSha256 = DEFAULT_REPOSITORY_SIGNER_SHA256,
+            )
+        }
+        saveRepositories(repos)
         val installed = parseInstalled(prefs[installedKey].orEmpty())
         mutableSnapshot.value = mutableSnapshot.value.copy(
             repositories = repos,
@@ -50,25 +59,35 @@ internal class ExtensionRepositoryManager(private val context: Context) {
     }
 
     suspend fun addRepository(url: String, signerSha256: String) {
-        val normalized = url.trim().trimEnd('/')
-        require(normalized.startsWith("https://") || normalized.startsWith("asset://")) {
+        val normalized = normalizeRepositoryUrl(url)
+        require(normalized.startsWith("https://", ignoreCase = true) ||
+            normalized.startsWith("asset://", ignoreCase = true)) {
             "Repository URLs must use HTTPS (or the bundled asset:// scheme)."
         }
-        if (!normalized.startsWith("asset://")) {
-            require(signerSha256.matches(Regex("(?i)[0-9a-f]{64}"))) {
-                "Enter the trusted extension signer SHA-256 fingerprint."
+        val fingerprint = signerSha256.trim().uppercase()
+        if (!normalized.startsWith("asset://", ignoreCase = true)) {
+            require(fingerprint.matches(Regex("[0-9A-F]{64}"))) {
+                "Enter the trusted extension signer SHA-256 fingerprint (64 hex characters)."
             }
         }
         val repos = mutableSnapshot.value.repositories
-        require(repos.none { it.url == normalized }) { "Repository already added." }
-        val updated = repos + ExtensionRepository(normalized, signerSha256.uppercase())
+        require(repos.none { sameRepositoryUrl(it.url, normalized) }) {
+            "Repository is already added."
+        }
+        val updated = repos + ExtensionRepository(normalized, fingerprint)
         saveRepositories(updated)
         mutableSnapshot.value = mutableSnapshot.value.copy(repositories = updated, error = null)
         refresh()
     }
 
     suspend fun removeRepository(url: String) {
-        val repos = mutableSnapshot.value.repositories.filterNot { it.url == url && !it.bundled }
+        val target = normalizeRepositoryUrl(url)
+        if (sameRepositoryUrl(target, DEFAULT_REPOSITORY_URL)) {
+            context.extensionDataStore.edit { it[defaultRepositoryDismissedKey] = true }
+        }
+        val repos = mutableSnapshot.value.repositories.filterNot {
+            !it.bundled && sameRepositoryUrl(it.url, target)
+        }
         saveRepositories(repos)
         mutableSnapshot.value = mutableSnapshot.value.copy(repositories = repos)
         refresh()
@@ -136,6 +155,10 @@ internal class ExtensionRepositoryManager(private val context: Context) {
                 sha256 = entry.sha256,
                 signerSha256 = entry.signerSha256,
                 repositoryUrl = entry.repositoryUrl,
+                provider = entry.provider,
+                description = entry.description,
+                homepage = entry.homepage,
+                apiBaseUrl = entry.apiBaseUrl,
             )
             val installed = mutableSnapshot.value.installed.filterNot { it.id == metadata.id } + metadata
             saveInstalled(installed)
@@ -187,6 +210,10 @@ internal class ExtensionRepositoryManager(private val context: Context) {
                 signerSha256 = row.optString("signerSha256").uppercase(),
                 factoryClass = row.optString("factoryClass"),
                 repositoryUrl = repo.url,
+                provider = row.optString("provider"),
+                description = row.optString("description"),
+                homepage = row.optString("homepage"),
+                apiBaseUrl = row.optString("apiBaseUrl"),
             ).takeIf { it.name.isNotBlank() && it.pkg.isNotBlank() && it.factoryClass.isNotBlank() && it.sha256.matches(Regex("(?i)[0-9a-f]{64}")) }
         }
     }
@@ -217,7 +244,9 @@ internal class ExtensionRepositoryManager(private val context: Context) {
         require(entry.signerSha256.matches(Regex("(?i)[0-9a-f]{64}")) && actual.equals(entry.signerSha256, true)) {
             "APK signer fingerprint is not trusted by the repository index."
         }
-        val repo = mutableSnapshot.value.repositories.firstOrNull { it.url == entry.repositoryUrl }
+        val repo = mutableSnapshot.value.repositories.firstOrNull {
+            sameRepositoryUrl(it.url, entry.repositoryUrl)
+        }
         if (repo != null && !repo.bundled) {
             require(actual.equals(repo.signerSha256, true)) { "APK signer does not match the pinned repository signer." }
         }
@@ -287,7 +316,9 @@ internal class ExtensionRepositoryManager(private val context: Context) {
                     .put("id", item.id).put("name", item.name).put("pkg", item.pkg)
                     .put("version", item.version).put("versionCode", item.versionCode)
                     .put("apkPath", item.apkPath).put("sha256", item.sha256).put("signerSha256", item.signerSha256)
-                    .put("repositoryUrl", item.repositoryUrl))
+                    .put("repositoryUrl", item.repositoryUrl)
+                    .put("provider", item.provider).put("description", item.description)
+                    .put("homepage", item.homepage).put("apiBaseUrl", item.apiBaseUrl))
             }
         }
         context.extensionDataStore.edit { it[installedKey] = json.toString() }
@@ -308,6 +339,8 @@ internal class ExtensionRepositoryManager(private val context: Context) {
                 item.getString("id"), item.getString("name"), item.getString("pkg"),
                 item.getString("version"), item.getLong("versionCode"), file.absolutePath,
                 item.optString("sha256"), item.optString("signerSha256"), item.optString("repositoryUrl"),
+                item.optString("provider"), item.optString("description"),
+                item.optString("homepage"), item.optString("apiBaseUrl"),
             )
         } }
     }.getOrDefault(emptyList())
@@ -315,6 +348,32 @@ internal class ExtensionRepositoryManager(private val context: Context) {
     private companion object {
         val reposKey = stringPreferencesKey("repositories_json")
         val installedKey = stringPreferencesKey("installed_json")
+        val defaultRepositoryDismissedKey = booleanPreferencesKey("default_repository_dismissed")
+
+        const val DEFAULT_REPOSITORY_URL = "https://Lucifer11144.github.io/Untitled"
+        const val DEFAULT_REPOSITORY_SIGNER_SHA256 =
+            "4BC5BDD66EC94FE52B9E5A44D23113B4FCFD818043A02B4F9DE44EEAA72DEA4B"
+
+        fun bundledRepository() = ExtensionRepository(
+            url = "asset:///extensions/local/index.json",
+            signerSha256 = "",
+            bundled = true,
+        )
+
+        /** Trim whitespace/trailing slashes and treat a pasted index URL as its base. */
+        fun normalizeRepositoryUrl(raw: String): String {
+            var value = raw.trim()
+            val indexSuffix = "/index.json"
+            if (value.endsWith(indexSuffix, ignoreCase = true)) {
+                value = value.dropLast(indexSuffix.length)
+            }
+            while (value.endsWith("/")) value = value.dropLast(1)
+            return value
+        }
+
+        fun sameRepositoryUrl(left: String, right: String): Boolean =
+            normalizeRepositoryUrl(left).equals(normalizeRepositoryUrl(right), ignoreCase = true)
+
         fun sha256(bytes: ByteArray) = MessageDigest.getInstance("SHA-256").digest(bytes)
             .joinToString("") { "%02X".format(it) }
     }

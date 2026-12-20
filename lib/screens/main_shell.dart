@@ -17,10 +17,14 @@ import '../core/state/search_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
+import '../extensions/extension_bridge.dart';
+import '../extensions/extension_models.dart';
+import '../extensions/extension_route_modes.dart';
 import '../widgets/voyager_map.dart';
 import 'ar_navigation_screen.dart';
 import 'assistant_sheet.dart';
-import 'device_screen.dart';
+import 'extension_launcher.dart';
+import 'extensions_screen.dart';
 import 'data_sources_screen.dart';
 import 'notifications_screen.dart';
 import 'place_details_sheet.dart';
@@ -41,6 +45,8 @@ class _MainShellState extends State<MainShell> {
   Timer? _debounce;
   LocationProvider? _location;
   String? _lastNotice;
+  ExtensionRouteModes _extensionModes = const ExtensionRouteModes();
+  StreamSubscription<ExtensionState>? _extensionSubscription;
 
   @override
   void initState() {
@@ -48,6 +54,11 @@ class _MainShellState extends State<MainShell> {
     _searchController.addListener(() {
       if (mounted) setState(() {});
     });
+    _extensionSubscription = ExtensionBridge.states.listen(
+      (state) => _syncExtensionModes(ExtensionRouteModes.fromState(state)),
+      onError: (_) {},
+    );
+    unawaited(_loadExtensionModes());
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final layout = MapLayout.fromId(
         context.read<SettingsProvider>().settings.mapLayout,
@@ -92,10 +103,34 @@ class _MainShellState extends State<MainShell> {
 
   @override
   void dispose() {
+    _extensionSubscription?.cancel();
     _debounce?.cancel();
     _location?.removeListener(_onLocationChanged);
     _searchController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadExtensionModes() async {
+    _syncExtensionModes(await ExtensionRouteModes.load());
+  }
+
+  /// Keeps the map's active route mode consistent with installed extensions:
+  /// Train disappears with RailRadar, and Bus falls back to the built-in
+  /// offline mode when Reclaim Buses is removed.
+  void _syncExtensionModes(ExtensionRouteModes modes) {
+    if (!mounted) return;
+    final map = context.read<MapViewProvider>();
+    final current = map.routeMode;
+    final available = modes.modes.any((mode) => mode.id == current.id);
+    if (!available ||
+        (current == RouteMode.reclaimBuses && !modes.hasReclaimBuses)) {
+      final fallback = modes.fallbackFor(current);
+      if (fallback != current) map.setRouteMode(fallback);
+    }
+    if (modes.railRadar != _extensionModes.railRadar ||
+        modes.reclaimBuses != _extensionModes.reclaimBuses) {
+      setState(() => _extensionModes = modes);
+    }
   }
 
   void _onSearchChanged(String value) {
@@ -312,7 +347,27 @@ class _MainShellState extends State<MainShell> {
       context: context,
       current: map.routeMode,
     );
-    if (chosen == null || chosen == map.routeMode) return;
+    if (chosen == null || !mounted) return;
+    final modes = await ExtensionRouteModes.load();
+    if (!mounted) return;
+    _extensionModes = modes;
+    final extension = modes.extensionFor(chosen);
+    if (extension != null) {
+      // Extension-backed modes (Train / Bus via Reclaim Buses) open their
+      // official website inside the in-app WebView.
+      openExtensionWebsite(context, extension);
+      return;
+    }
+    if (chosen.id == 'train') {
+      // RailRadar was removed or is not loaded: hide Train and fall back.
+      final fallback = modes.fallbackFor(chosen);
+      if (fallback != map.routeMode) map.setRouteMode(fallback);
+      return;
+    }
+    if (chosen.id == map.routeMode.id) {
+      map.setRouteMode(chosen);
+      return;
+    }
     map.setRouteMode(chosen);
     if (map.routeOrigin != null && map.destination != null) {
       await map.reRoute(routing, settings.accessibleRouting,
@@ -606,9 +661,9 @@ class _MainShellState extends State<MainShell> {
                       onTap: _openAssistant,
                     ),
                   _NavItem(
-                    icon: Icons.phone_iphone_rounded,
-                    label: 'Device',
-                    onTap: () => _push(const DeviceScreen()),
+                    icon: Icons.extension_rounded,
+                    label: 'Extensions',
+                    onTap: () => _push(const ExtensionsScreen()),
                   ),
                   _NavItem(
                     icon: Icons.person_outline_rounded,

@@ -1,0 +1,28 @@
+{
+  "schemaVersion": 1,
+  "name": "Voyager Local Sample Extensions",
+  "extensions": [
+    {
+      "id": "railradar",
+      "name": "RailRadar",
+      "pkg": "com.jigyasa.extensions.railradar",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "factoryClass": "com.jigyasa.extensions.railradar.RailRadarFactory",
+      "apkUrl": "asset:///extensions/local/railradar.apk",
+      "sha256": "020E7AD503694CF2E3F46CF3415E9CE3C541AE49ADCA392492C4AC147331E2DC",
+      "signerSha256": "0E51498C076B5A7A1DEDEB012A1A375D4F05B6A6CB5F2B7E431B847C7D36B4F8"
+    },
+    {
+      "id": "reclaim-buses",
+      "name": "Reclaim Buses",
+      "pkg": "com.jigyasa.extensions.reclaimbuses",
+      "version": "1.0.0",
+      "versionCode": 1,
+      "factoryClass": "com.jigyasa.extensions.reclaimbuses.ReclaimBusesFactory",
+      "apkUrl": "asset:///extensions/local/reclaim-buses.apk",
+      "sha256": "7DF8A2510E4EE54AD32C1D05F1ADE35C0A1D211E019AC3445A0C0B57209CBD02",
+      "signerSha256": "0E51498C076B5A7A1DEDEB012A1A375D4F05B6A6CB5F2B7E431B847C7D36B4F8"
+    }
+  ]
+}

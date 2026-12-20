@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -6,6 +8,9 @@ import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
 import '../core/widgets/common.dart';
 import '../core/models/route_mode.dart';
+import '../extensions/extension_bridge.dart';
+import '../extensions/extension_models.dart';
+import '../extensions/extension_route_modes.dart';
 import '../widgets/map_provider_selection_dialog.dart';
 import 'about_screen.dart';
 import 'accessibility_screen.dart';
@@ -13,6 +18,7 @@ import 'ai_settings_screen.dart';
 import 'appearance_screen.dart';
 import 'community_screen.dart';
 import 'data_sources_screen.dart';
+import 'extension_launcher.dart';
 import 'extensions_screen.dart';
 import 'login_screen.dart';
 import 'notifications_screen.dart';
@@ -21,8 +27,73 @@ import 'route_mode_sheet.dart';
 import 'storage_screen.dart';
 import 'updates_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
+
+  @override
+  State<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends State<SettingsScreen> {
+  ExtensionRouteModes _extensionModes = const ExtensionRouteModes();
+  StreamSubscription<ExtensionState>? _extensionSubscription;
+
+  @override
+  void initState() {
+    super.initState();
+    _extensionSubscription = ExtensionBridge.states.listen(
+      (state) => _applyExtensionModes(ExtensionRouteModes.fromState(state)),
+      onError: (_) {},
+    );
+    unawaited(_loadExtensionModes());
+  }
+
+  Future<void> _loadExtensionModes() async {
+    _applyExtensionModes(await ExtensionRouteModes.load());
+  }
+
+  void _applyExtensionModes(ExtensionRouteModes modes) {
+    if (!mounted) return;
+    setState(() => _extensionModes = modes);
+    final provider = context.read<SettingsProvider>();
+    final current = provider.routeMode;
+    if (current.id == 'train' && !modes.hasRailRadar) {
+      provider.setRouteMode(modes.fallbackFor(current).id);
+    }
+  }
+
+  Future<void> _pickDefaultRoute(
+    SettingsProvider settingsProvider,
+    RouteMode current,
+  ) async {
+    final chosen = await showModalBottomSheet<RouteMode?>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (_) => RouteModeSheet(current: current),
+    );
+    if (chosen == null || !mounted) return;
+    final modes = await ExtensionRouteModes.load();
+    if (!mounted) return;
+    final extension = modes.extensionFor(chosen);
+    if (extension != null) {
+      if (chosen.id != settingsProvider.settings.routeModeId) {
+        settingsProvider.setRouteMode(chosen.id);
+      }
+      openExtensionWebsite(context, extension);
+      return;
+    }
+    if (chosen.id == 'train') return;
+    if (chosen.id != settingsProvider.settings.routeModeId) {
+      settingsProvider.setRouteMode(chosen.id);
+    }
+  }
+
+  @override
+  void dispose() {
+    _extensionSubscription?.cancel();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -31,6 +102,7 @@ class SettingsScreen extends StatelessWidget {
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
     final auth = context.watch<AuthProvider>();
+    final defaultRoute = _extensionModes.fallbackFor(settingsProvider.routeMode);
 
     void push(Widget page) {
       Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -128,23 +200,9 @@ class SettingsScreen extends StatelessWidget {
               SettingsRow(
                 icon: Icons.alt_route_rounded,
                 title: 'Default route',
-                subtitle: settingsProvider.routeMode.displayLabel,
-                onTap: () {
-                  Navigator.of(context).pop();
-                  showModalBottomSheet<RouteMode?>(
-                    context: context,
-                    isScrollControlled: true,
-                    showDragHandle: true,
-                    builder: (_) =>
-                        RouteModeSheet(current: settingsProvider.routeMode),
-                  ).then((chosen) {
-                    if (!context.mounted) return;
-                    if (chosen != null &&
-                        chosen.id != settings.routeModeId) {
-                      settingsProvider.setRouteMode(chosen.id);
-                    }
-                  });
-                },
+                subtitle: defaultRoute.displayLabel,
+                onTap: () =>
+                    _pickDefaultRoute(settingsProvider, defaultRoute),
               ),
             ],
           ),

@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:voyager/core/models/bus_schedule.dart';
-import 'package:voyager/core/services/bus_schedule_store.dart';
+import 'package:voyager/extensions/reclaim-buses/legacy/bus_schedule.dart';
+import 'package:voyager/extensions/reclaim-buses/legacy/bus_schedule_store.dart';
 
 /// Mirrors the store's private `_cityKey` for the test cities only.
 String _testCityKey(String input) {

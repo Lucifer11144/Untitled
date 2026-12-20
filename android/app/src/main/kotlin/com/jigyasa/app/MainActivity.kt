@@ -5,12 +5,15 @@ import android.content.Intent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.jigyasa.app.extensions.ExtensionMethodChannels
 
 class MainActivity : FlutterActivity() {
     private val mapsIntentChannel = "voyager/google_maps_intent"
+    private var extensionChannels: ExtensionMethodChannels? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        extensionChannels = ExtensionMethodChannels(this, flutterEngine.dartExecutor.binaryMessenger)
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, mapsIntentChannel)
             .setMethodCallHandler { call, result ->
                 if (call.method != "openMapsIntent") {
@@ -41,6 +44,12 @@ class MainActivity : FlutterActivity() {
                     result.success(httpsFallback(rawUrl))
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        extensionChannels?.dispose()
+        extensionChannels = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     private fun httpsFallback(url: String): String? {

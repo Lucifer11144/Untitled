@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'core/services/ai_service.dart';
-import 'core/services/bus_schedule_store.dart';
 import 'core/services/feedback_service.dart';
 import 'core/services/hybrid_search_service.dart';
 import 'core/services/places_firebase_service.dart';
@@ -23,6 +22,7 @@ import 'core/state/map_view_provider.dart';
 import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
+import 'extensions/reclaim-buses/legacy/bus_schedule_store.dart';
 import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 
@@ -37,8 +37,8 @@ Future<void> main() async {
   final secrets = SecretStore(prefs);
   final mapView = MapViewProvider();
   final location = LocationProvider();
+  final busSchedule = BusScheduleStore();
   final tnPlaces = TnPlacesStore();
-  final busSchedules = BusScheduleStore();
   final hybridSearch = HybridSearchService(
     placesFirebase: const PlacesFirebaseService(),
     seenPlaces: SeenPlacesStore(prefs),
@@ -46,7 +46,7 @@ Future<void> main() async {
   );
   // Kick off the offline indexes without blocking the first frame.
   unawaited(tnPlaces.load());
-  unawaited(busSchedules.load());
+  unawaited(busSchedule.load());
 
   runApp(
     MultiProvider(
@@ -55,6 +55,7 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: mapView),
         ChangeNotifierProvider.value(value: location),
+        ChangeNotifierProvider.value(value: busSchedule),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(
             hybridSearch,
@@ -80,7 +81,6 @@ Future<void> main() async {
         Provider(create: (_) => VoiceRecorder()),
         Provider(create: (_) => StorageService()),
         Provider(create: (_) => FeedbackService()),
-        ChangeNotifierProvider<BusScheduleStore>.value(value: busSchedules),
       ],
       child: const VoyagerApp(),
     ),

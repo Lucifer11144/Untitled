@@ -1,0 +1,8 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.INTERNET" />
+    <application android:hasCode="true" android:label="RailRadar Extension">
+        <meta-data android:name="com.jigyasa.extension.id" android:value="railradar" />
+        <meta-data android:name="com.jigyasa.extension.factory" android:value="com.jigyasa.extensions.railradar.RailRadarFactory" />
+        <meta-data android:name="com.jigyasa.extension.api" android:value="1" />
+    </application>
+</manifest>

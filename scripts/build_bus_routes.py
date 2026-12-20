@@ -14,7 +14,7 @@ schedule data so expectations stay honest.
 
 Output
 ------
-assets/data/bus_routes_in.json - dictionary-encoded array-of-arrays:
+assets/extensions/reclaim-buses/legacy/bus_routes_in.json - dictionary-encoded array-of-arrays:
 
     {
       "meta": {"generated": "...", "count": 35667, "fields": [...],
@@ -32,7 +32,7 @@ assets/data/bus_routes_in.json - dictionary-encoded array-of-arrays:
 
 Category, city, operator and bus-type strings are dictionary-encoded into
 integer indexes into the `meta` tables (cuts the file by ~60% vs repeating
-strings on every row). `lib/core/services/bus_schedule_store.dart` resolves
+strings on every row). `lib/extensions/reclaim-buses/legacy/bus_schedule_store.dart` resolves
 them.
 
 Usage
@@ -346,7 +346,7 @@ def main(argv: list[str] | None = None) -> int:
         "--out",
         type=Path,
         default=Path(__file__).resolve().parent.parent
-        / "assets" / "data" / "bus_routes_in.json",
+        / "assets" / "extensions" / "reclaim-buses" / "legacy" / "bus_routes_in.json",
         help="output JSON path",
     )
     parser.add_argument(
