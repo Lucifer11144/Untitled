@@ -57,10 +57,22 @@ class NavigationProvider extends ChangeNotifier {
     required this.routing,
     required this.settings,
   }) {
-    location.addListener(() {
+    _listener = () {
       final fix = location.fix;
       if (fix != null) _onLocationChanged(fix);
-    });
+    };
+    location.addListener(_listener!);
+    // Reset maneuver progress when the route changes (e.g. mode switch).
+    mapView.addListener(_onRouteChanged);
+  }
+
+  void _onRouteChanged() {
+    _maneuverIndex = 0;
+    // Only notify if we're actively navigating; the route geometry
+    // will be picked up on the next location update.
+    if (_state == NavigationState.navigating) {
+      notifyListeners();
+    }
   }
 
   final LocationProvider location;
@@ -68,6 +80,7 @@ class NavigationProvider extends ChangeNotifier {
   final RoutingService routing;
   final SettingsProvider settings;
 
+  VoidCallback? _listener;
   Timer? _etaTimer;
 
   NavigationState _state = NavigationState.idle;
@@ -180,8 +193,9 @@ class NavigationProvider extends ChangeNotifier {
   /// no route to follow.
   Future<bool> start() async {
     if (mapView.destination == null || mapView.route == null) return false;
-    if (_state != NavigationState.idle) return true;
 
+    // Reset from any terminal state (arrived / offRoute) so navigation
+    // can be restarted after reaching the destination.
     _maneuverIndex = 0;
     _state = NavigationState.navigating;
     _startEtaTimer();
@@ -210,6 +224,11 @@ class NavigationProvider extends ChangeNotifier {
 
   @override
   void dispose() {
+    if (_listener != null) {
+      location.removeListener(_listener!);
+      _listener = null;
+    }
+    mapView.removeListener(_onRouteChanged);
     _etaTimer?.cancel();
     super.dispose();
   }

@@ -113,11 +113,11 @@ class _AnimatedPulseButtonState extends State<AnimatedPulseButton>
     super.dispose();
   }
 
-  void _onTapDown(_) => _controller.forward();
-  void _onTapUp(_) {
-    _controller.reverse();
+  void _onTapDown(_) {
+    _controller.forward();
     widget.onTap();
   }
+  void _onTapUp(_) => _controller.reverse();
 
   @override
   Widget build(BuildContext context) {

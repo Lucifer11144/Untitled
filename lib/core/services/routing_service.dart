@@ -370,7 +370,10 @@ class OrsBackend implements RouteBackend {
           if (step is! Map) continue;
           final wp = step['way_points'] as List?;
           final wpEnd = (wp?[1] as num?)?.toInt() ?? points.length - 1;
-          final maneuverType = _orsStepType(step['type'] as String?);
+          final maneuverType = _orsStepType(
+            step['type'] as String?,
+            bearing: (step['heading'] as num?)?.toDouble(),
+          );
           maneuvers.add(RouteManeuver(
             type: maneuverType,
             instruction: step['instruction'] as String? ?? '',
@@ -501,16 +504,44 @@ class TomTomBackend implements RouteBackend {
 }
 
 /// Maps ORS step types to our maneuver types.
-String _orsStepType(String? type) {
+///
+/// ORS `type` values include: `depart`, `arrive`, `turn`, `roundabout`,
+/// `continue`, `slight_left`, `slight_right`, `uturn`, `merge`, `fork`.
+/// The generic `turn` type carries no direction; infer from `heading`
+/// when available, otherwise default to `continue`.
+String _orsStepType(String? type, {double? bearing}) {
   switch (type) {
     case 'depart':
       return 'depart';
     case 'arrive':
       return 'arrive';
-    case 'turn':
-      return 'turn_right'; // ORS doesn't give direction in type; infer from heading
     case 'roundabout':
       return 'roundabout';
+    case 'continue':
+      return 'continue';
+    case 'slight_left':
+      return 'slight_left';
+    case 'slight_right':
+      return 'slight_right';
+    case 'uturn':
+      return 'uturn';
+    case 'merge':
+      return 'continue';
+    case 'fork':
+      return 'continue';
+    case 'turn':
+      // Generic turn: infer direction from bearing when available.
+      if (bearing != null) {
+        final b = bearing % 360;
+        if (b < 0) b + 360;
+        if (b > 330 || b < 30) return 'continue';
+        if (b > 30 && b < 90) return 'slight_right';
+        if (b >= 90 && b <= 150) return 'turn_right';
+        if (b > 150 && b < 210) return 'uturn';
+        if (b >= 210 && b <= 270) return 'turn_left';
+        if (b > 270 && b < 330) return 'slight_left';
+      }
+      return 'continue';
     default:
       return 'continue';
   }

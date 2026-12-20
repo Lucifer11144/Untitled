@@ -1430,17 +1430,42 @@ class _RouteCardState extends State<_RouteCard> {
                   const SizedBox(height: 8),
                   Row(
                     children: [
-                      const TurnArrow(
-                        type: 'turn_right',
-                        size: 20,
-                      ),
+                      if (navigation.nextManeuver != null)
+                        TurnArrow(
+                          type: navigation.nextManeuver!.type,
+                          size: 20,
+                          color: colors.accent,
+                        )
+                      else
+                        const TurnArrow(
+                          type: 'depart',
+                          size: 20,
+                        ),
                       const SizedBox(width: 8),
                       Expanded(
-                        child: Text(
-                          'Navigate · ${navigation.currentCue.distanceLabel}',
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: colors.accent,
-                          ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              navigation.nextManeuver?.instruction ??
+                                  'Navigating',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.accent,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            Text(
+                              '${navigation.currentCue.distanceLabel} · ${navigation.currentCue.etaLabel}',
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: colors.muted,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
                       ),
                     ],

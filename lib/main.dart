@@ -36,6 +36,7 @@ Future<void> main() async {
   await auth.init();
 
   final secrets = SecretStore(prefs);
+  final routing = RoutingService(secrets);
   final mapView = MapViewProvider();
   final location = LocationProvider();
   final busSchedule = BusScheduleStore();
@@ -60,7 +61,7 @@ Future<void> main() async {
           create: (_) => NavigationProvider(
             location: location,
             mapView: mapView,
-            routing: RoutingService(secrets),
+            routing: routing,
             settings: SettingsProvider(prefs),
           ),
         ),
@@ -81,7 +82,7 @@ Future<void> main() async {
           ),
         ),
         Provider.value(value: secrets),
-        Provider(create: (_) => RoutingService(secrets)),
+        Provider.value(value: routing),
         Provider(create: (_) => TomTomTrafficService(secrets)),
         Provider(create: (_) => AiAssistantService(secrets)),
         Provider(
