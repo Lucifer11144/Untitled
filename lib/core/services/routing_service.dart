@@ -553,7 +553,7 @@ String _orsStepType(String? type, {double? bearing}) {
 }
 
 /// Open Source Routing Machine (OSRM) backend: free, no API key required.
-/// Returns road-following geometry for car, foot, and bicycle profiles.
+/// Returns road-following geometry for car, foot, bicycle, and bike profiles.
 ///
 /// Public demo server: https://router.project-osrm.org
 /// Rate limit: reasonable usage only (not for production at scale).
@@ -561,7 +561,7 @@ class OsrmBackend implements RouteBackend {
   static const _baseUrl = 'https://router.project-osrm.org';
 
   /// Maps our [RouteMode] to an OSRM profile. Returns null when the mode
-  /// isn't supported by OSRM (e.g. bus, train, motorcycle).
+  /// isn't supported by OSRM (e.g. bus, transit, train).
   static String? _osrmProfile(RouteMode mode) {
     switch (mode.travelMode) {
       case TravelMode.car:
@@ -573,8 +573,9 @@ class OsrmBackend implements RouteBackend {
       case TravelMode.bus:
       case TravelMode.transit:
       case TravelMode.train:
-      case TravelMode.bike:
         return null;
+      case TravelMode.bike:
+        return 'cycling';
     }
   }
 
