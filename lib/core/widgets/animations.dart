@@ -113,10 +113,7 @@ class _AnimatedPulseButtonState extends State<AnimatedPulseButton>
     super.dispose();
   }
 
-  void _onTapDown(_) {
-    _controller.forward();
-    widget.onTap();
-  }
+  void _onTapDown(_) => _controller.forward();
   void _onTapUp(_) => _controller.reverse();
 
   @override
@@ -124,6 +121,7 @@ class _AnimatedPulseButtonState extends State<AnimatedPulseButton>
     return GestureDetector(
       onTapDown: _onTapDown,
       onTapUp: _onTapUp,
+      onTap: widget.onTap,
       onTapCancel: () => _controller.reverse(),
       child: AnimatedBuilder(
         animation: _scale,
@@ -186,17 +184,23 @@ class _PulseDotState extends State<PulseDot>
 
   @override
   Widget build(BuildContext context) {
-    final opacity = 0.7 + 0.3 * math.sin(_controller.value * 2 * math.pi);
-    return Opacity(
-      opacity: opacity.clamp(0.0, 1.0),
-      child: Container(
-        width: widget.size,
-        height: widget.size,
-        decoration: BoxDecoration(
-          color: widget.color,
-          shape: BoxShape.circle,
-        ),
-      ),
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final opacity =
+            0.7 + 0.3 * math.sin(_controller.value * 2 * math.pi);
+        return Opacity(
+          opacity: opacity.clamp(0.0, 1.0),
+          child: Container(
+            width: widget.size,
+            height: widget.size,
+            decoration: BoxDecoration(
+              color: widget.color,
+              shape: BoxShape.circle,
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -232,85 +236,101 @@ class _TurnArrowPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    final paint = Paint()
+    final center = size.center(Offset.zero);
+    final r = size.shortestSide / 2;
+    if (r <= 0) return;
+    final fill = Paint()
       ..color = color
       ..style = PaintingStyle.fill;
-
-    final cx = size.width / 2;
-    final cy = size.height / 2;
-    final r = size.width / 2;
+    final stroke = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = r * 0.16
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
 
     switch (type) {
-      case 'turn_left':
-        canvas.drawPath(_arrowPath(cx, cy, r, -90), paint);
-      case 'turn_right':
-        canvas.drawPath(_arrowPath(cx, cy, r, 90), paint);
-      case 'slight_left':
-        canvas.drawPath(_arrowPath(cx, cy, r * 0.6, -45), paint);
-      case 'slight_right':
-        canvas.drawPath(_arrowPath(cx, cy, r * 0.6, 45), paint);
-      case 'uturn':
-        canvas.drawPath(_uturnPath(cx, cy, r), paint);
-      case 'continue':
-        canvas.drawPath(_straightPath(cx, cy, r), paint);
-      case 'depart':
-        canvas.drawPath(_departPath(cx, cy, r), paint);
       case 'arrive':
-        canvas.drawPath(_arrivePath(cx, cy, r), paint);
+        canvas.drawCircle(center, r * 0.42, stroke);
+        canvas.drawCircle(center, r * 0.16, fill);
+        return;
       case 'roundabout':
-        canvas.drawPath(_roundaboutPath(cx, cy, r), paint);
-      default:
-        canvas.drawPath(_straightPath(cx, cy, r), paint);
+        canvas.drawArc(
+          Rect.fromCircle(center: center, radius: r * 0.45),
+          math.pi * 0.25,
+          math.pi * 1.5,
+          false,
+          stroke,
+        );
+        _drawHead(
+          canvas,
+          center + Offset(0, -r * 0.45),
+          math.pi / 2, // head points right, following circulation
+          r,
+          fill,
+        );
+        return;
+      case 'uturn':
+        final path = Path()
+          ..moveTo(center.dx - r * 0.32, center.dy + r * 0.55)
+          ..lineTo(center.dx - r * 0.32, center.dy - r * 0.05)
+          ..arcToPoint(
+            Offset(center.dx + r * 0.32, center.dy - r * 0.05),
+            radius: Radius.circular(r * 0.32),
+            clockwise: true,
+          )
+          ..lineTo(center.dx + r * 0.32, center.dy + r * 0.15);
+        canvas.drawPath(path, stroke);
+        _drawHead(
+          canvas,
+          center + Offset(r * 0.32, r * 0.15),
+          math.pi, // U-turn ends heading back down
+          r,
+          fill,
+        );
+        return;
+      case 'depart':
+        canvas.drawCircle(center, r * 0.3, fill);
+        canvas.drawCircle(center, r * 0.5, stroke);
+        return;
     }
+
+    // Directional arrow: rotate an up-pointing arrow.
+    final angle = switch (type) {
+      'turn_left' => -math.pi / 2,
+      'turn_right' => math.pi / 2,
+      'slight_left' => -math.pi / 4,
+      'slight_right' => math.pi / 4,
+      _ => 0.0, // continue / unknown
+    };
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(angle);
+    final path = Path()
+      ..moveTo(0, -r * 0.62) // tip
+      ..lineTo(r * 0.36, -r * 0.16) // head, right
+      ..lineTo(r * 0.13, -r * 0.16) // shaft, right top
+      ..lineTo(r * 0.13, r * 0.55) // shaft, right bottom
+      ..lineTo(-r * 0.13, r * 0.55)
+      ..lineTo(-r * 0.13, -r * 0.16)
+      ..lineTo(-r * 0.36, -r * 0.16) // head, left
+      ..close();
+    canvas.drawPath(path, fill);
+    canvas.restore();
   }
 
-  Path _arrowPath(double cx, double cy, double r, double angleDeg) {
-    final path = Path();
-    final angle = angleDeg * math.pi / 180;
-    path.moveTo(cx, cy - r * 0.5);
-    path.lineTo(cx + r * 0.866 * math.cos(angle), cy + r * 0.5 * math.sin(angle));
-    path.lineTo(cx - r * 0.866 * math.cos(angle), cy + r * 0.5 * math.sin(angle));
-    path.close();
-    return path;
-  }
-
-  Path _straightPath(double cx, double cy, double r) {
-    final path = Path();
-    path.moveTo(cx, cy - r * 0.6);
-    path.lineTo(cx, cy + r * 0.6);
-    return path;
-  }
-
-  Path _departPath(double cx, double cy, double r) {
-    final path = Path();
-    path.addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r * 0.4));
-    return path;
-  }
-
-  Path _arrivePath(double cx, double cy, double r) {
-    final path = Path();
-    path.addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r * 0.4));
-    path.moveTo(cx, cy - r * 0.4);
-    path.lineTo(cx, cy + r * 0.4);
-    return path;
-  }
-
-  Path _uturnPath(double cx, double cy, double r) {
-    final path = Path();
-    path.moveTo(cx, cy - r * 0.5);
-    path.arcToPoint(
-      Offset(cx, cy + r * 0.5),
-      radius: Radius.circular(r * 0.5),
-      largeArc: false,
-      clockwise: false,
-    );
-    return path;
-  }
-
-  Path _roundaboutPath(double cx, double cy, double r) {
-    final path = Path();
-    path.addOval(Rect.fromCircle(center: Offset(cx, cy), radius: r * 0.5));
-    return path;
+  void _drawHead(
+      Canvas canvas, Offset tip, double angle, double r, Paint fill) {
+    canvas.save();
+    canvas.translate(tip.dx, tip.dy);
+    canvas.rotate(angle);
+    final head = Path()
+      ..moveTo(0, -r * 0.24)
+      ..lineTo(r * 0.18, r * 0.06)
+      ..lineTo(-r * 0.18, r * 0.06)
+      ..close();
+    canvas.drawPath(head, fill);
+    canvas.restore();
   }
 
   @override

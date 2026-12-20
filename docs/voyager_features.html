@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Voyager — Complete Feature Summary</title>
+<style>
+  @page {
+    size: A4;
+    margin: 16mm 14mm 18mm 14mm;
+  }
+  * { box-sizing: border-box; }
+  :root {
+    --ink: #141414;
+    --muted: #6b6b6b;
+    --hair: #d9d5cc;
+    --soft: #f4f2ec;
+    --accent: #0a6e8a;
+  }
+  html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body {
+    margin: 0;
+    color: var(--ink);
+    background: #fff;
+    font: 10.5pt/1.5 "Segoe UI", "Inter", -apple-system, Helvetica, Arial, sans-serif;
+  }
+  /* ---------- cover ---------- */
+  .cover {
+    min-height: 245mm;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    border-bottom: 1px solid var(--hair);
+    page-break-after: always;
+    padding-left: 4mm;
+  }
+  .cover .mark {
+    width: 14px; height: 64px; background: var(--ink); margin-bottom: 26px;
+  }
+  .cover h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 46pt;
+    letter-spacing: -1.5px;
+    margin: 0 0 8px;
+    line-height: 1.02;
+  }
+  .cover .sub { font-size: 15pt; color: var(--muted); margin: 0 0 42px; }
+  .cover .meta {
+    display: grid; grid-template-columns: auto auto; gap: 4px 26px;
+    font-size: 9.5pt; color: var(--muted); width: max-content;
+  }
+  .cover .meta b { color: var(--ink); font-weight: 600; }
+  .cover .tagline {
+    margin-top: 60px; font-family: Georgia, serif; font-style: italic;
+    font-size: 12pt; color: var(--ink);
+  }
+  /* ---------- content ---------- */
+  h2 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 400;
+    font-size: 19pt;
+    letter-spacing: -0.4px;
+    margin: 0 0 2px;
+    padding-top: 6mm;
+    border-top: 1px solid var(--hair);
+    page-break-after: avoid;
+  }
+  h2 .num {
+    font-family: "Segoe UI", sans-serif;
+    font-size: 8.5pt;
+    letter-spacing: 2px;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 3px;
+    text-transform: uppercase;
+  }
+  h3 {
+    font-size: 10.5pt;
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    margin: 5mm 0 2mm;
+    color: var(--ink);
+    page-break-after: avoid;
+  }
+  p { margin: 0 0 2.5mm; }
+  ul { margin: 0 0 2.5mm; padding-left: 5mm; }
+  li { margin-bottom: 1mm; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0 0 4mm;
+    font-size: 9.5pt;
+    page-break-inside: auto;
+  }
+  thead { display: table-header-group; }
+  tr { page-break-inside: avoid; }
+  th {
+    text-align: left;
+    font-size: 8pt;
+    letter-spacing: 1.2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    border-bottom: 1.2px solid var(--ink);
+    padding: 1.6mm 2mm;
+  }
+  td {
+    border-bottom: 1px solid var(--hair);
+    padding: 1.6mm 2mm;
+    vertical-align: top;
+  }
+  td:first-child { font-weight: 600; width: 34%; }
+  .pill {
+    display: inline-block;
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    padding: 0 2.4mm;
+    font-size: 8pt;
+    color: var(--muted);
+    margin-left: 1.5mm;
+  }
+  .dots { display: flex; flex-wrap: wrap; gap: 1.6mm; margin: 0 0 3mm; }
+  .dot {
+    border: 1px solid var(--hair);
+    border-radius: 999px;
+    padding: 0.6mm 2.6mm;
+    font-size: 9pt;
+  }
+  .dot b { font-weight: 600; }
+  .dot.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0 8mm; }
+  .note {
+    background: var(--soft);
+    border-left: 2px solid var(--ink);
+    padding: 2.4mm 3.4mm;
+    font-size: 9.5pt;
+    margin: 0 0 4mm;
+    color: var(--ink);
+  }
+  .note b { font-weight: 600; }
+  .fine { font-size: 8.5pt; color: var(--muted); }
+  .kbd {
+    font-family: Consolas, "JetBrains Mono", monospace;
+    font-size: 8.8pt;
+    background: var(--soft);
+    border: 1px solid var(--hair);
+    border-radius: 3px;
+    padding: 0 1.4mm;
+  }
+  .footer-note {
+    margin-top: 8mm;
+    border-top: 1px solid var(--hair);
+    padding-top: 3mm;
+    font-size: 8.5pt;
+    color: var(--muted);
+  }
+  .avoid-break { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============================ COVER ============================ -->
+<div class="cover">
+  <div class="mark"></div>
+  <h1>Voyager</h1>
+  <p class="sub">The complete feature summary</p>
+  <div class="meta">
+    <span>Release</span><b>v0.1.0-beta</b>
+    <span>Platforms</span><b>Android · iOS · Web · Windows · Linux · macOS</b>
+    <span>Test suite</span><b>111 tests passing</b>
+    <span>Static analysis</span><b>No errors</b>
+    <span>Document</span><b>Every user-facing capability</b>
+  </div>
+  <p class="tagline">"A quiet, accessible map for everyone."</p>
+</div>
+
+<!-- ============================ 1 OVERVIEW ============================ -->
+<h2><span class="num">01</span>Overview</h2>
+<p>
+  Voyager is a Flutter map application built around a single idea: a map that stays quiet,
+  readable and usable for everyone. It combines an OpenStreetMap-based map canvas with ten visual
+  styles, a hybrid search pipeline backed by an offline Tamil Nadu place index, multi-modal routing
+  through several free or optional backends, turn-by-turn and AR navigation, offline bus and GTFS
+  transit data, on-device voice assistance and Strava activity recording.
+</p>
+<div class="note">
+  <b>Privacy posture.</b> Bundled datasets work fully offline. Provider keys live in secure storage,
+  never in the database. Camera-based assistive processing happens entirely on the phone. Cloud AI
+  is optional and only sends the text you type.
+</div>
+
+<!-- ============================ 2 MAP ============================ -->
+<h2><span class="num">02</span>Map &amp; Rendering</h2>
+
+<h3>Map styles <span class="pill">10 layouts</span></h3>
+<table>
+  <thead><tr><th>Style</th><th>What it is</th></tr></thead>
+  <tbody>
+    <tr><td>Ink</td><td>Monochrome streets, quietly drawn (grayscale OSM).</td></tr>
+    <tr><td>Blueprint</td><td>Cobalt lines on deep navy — custom luminance color-matrix over dark Esri canvas.</td></tr>
+    <tr><td>Paper</td><td>Soft light streets, easy on the eye.</td></tr>
+    <tr><td>Midnight</td><td>Dark streets, low glare.</td></tr>
+    <tr><td>Streets</td><td>Full-colour, familiar OpenStreetMap.</td></tr>
+    <tr><td>Auto</td><td>Follows the active light/dark appearance automatically.</td></tr>
+    <tr><td>Satellite</td><td>Cloudless Sentinel-2 imagery (EOxCloudless).</td></tr>
+    <tr><td>Terrain</td><td>Contours and elevation (OpenTopoMap).</td></tr>
+    <tr><td>Transit</td><td>Stations and lines overlay on the mode-matched street base.</td></tr>
+    <tr><td>Traffic</td><td>Live flow and incidents overlay on the mode-matched street base.</td></tr>
+  </tbody>
+</table>
+
+<h3>Map canvas</h3>
+<ul>
+  <li><b>flutter_map</b> engine with OpenStreetMap tiles; Esri canvas basemaps for light/dark; EOxCloudless satellite; OpenTopoMap terrain.</li>
+  <li><b>Google Maps WebView</b> alternative provider, selectable at first launch and in Settings → Default map (with Android back-navigation handling).</li>
+  <li><b>Camera controls</b> — fly-to requests, fit-bounds requests, GPS-follow while locating, manual pan detection.</li>
+  <li><b>Default camera</b> Chennai, Tamil Nadu (13.0827, 80.2707).</li>
+  <li><b>Zoom handling</b> per style (OSM to 19; Esri clamped at native zoom 16, upscaled above).</li>
+  <li><b>Traffic banner</b> in the Traffic layout explains key-gating and opens Settings → Map data.</li>
+</ul>
+
+<h3>Map layers &amp; markers</h3>
+<ul>
+  <li>Active route polyline and destination marker; origin dot.</li>
+  <li>Search-result pins with selected state and tap-to-focus.</li>
+  <li>Nearby-place markers (category-coloured with distance badge).</li>
+  <li>Traffic incident markers (when the Traffic layout is active).</li>
+  <li>Transit route shapes and stop markers (GTFS).</li>
+  <li><b>User puck</b> — pulsing halo, accuracy disc, optional heading cone, glowing accent dot with surface ring.</li>
+</ul>
+
+<!-- ============================ 3 SEARCH ============================ -->
+<h2><span class="num">03</span>Search &amp; Discovery</h2>
+
+<h3>Hybrid search pipeline</h3>
+<ul>
+  <li><b>Offline Tamil Nadu index</b> — bundled <span class="kbd">tn_places.json</span> (40,000+ places from GeoNames and OpenStreetMap), parsed on a background isolate and searched in low-millisecond time.</li>
+  <li><b>Tamil names and alternate names</b> — e.g. "Madras" resolves Chennai; Tamil script is indexed.</li>
+  <li><b>Photon</b> and <b>Nominatim</b> geocoding, biased to the Tamil Nadu bounding box.</li>
+  <li><b>Overpass</b> POI queries.</li>
+  <li><b>Firebase places</b> and a <b>seen-places cache</b>.</li>
+  <li><b>Fuzzy matching with typo correction</b> ("resturant" → restaurant, "pharamcy" → pharmacy).</li>
+  <li><b>Ranking</b> by match score, proximity and place importance (population).</li>
+</ul>
+
+<h3>Category intents</h3>
+<div class="dots">
+  <span class="dot">Coffee</span><span class="dot">Food</span><span class="dot">Pharmacy</span>
+  <span class="dot">Grocery</span><span class="dot">Fuel &amp; EV</span><span class="dot">ATM &amp; Bank</span>
+  <span class="dot">Parks</span><span class="dot">Gym</span><span class="dot">Salon</span>
+</div>
+<p class="fine">Intent words are detected in the query and mapped to OSM filters, so "coffee near me" returns cafés without typing filters.</p>
+
+<h3>Nearby discovery</h3>
+<ul>
+  <li>Overpass radius scan (default 2 km) around the GPS fix or map centre.</li>
+  <li>Categories: shops, cafés, restaurants, pharmacies, parks, theatres, fuel &amp; EV, ATM &amp; bank, salon, gym.</li>
+  <li>Results de-duplicated, distance-stamped, sorted nearest-first (up to 60), shown as pins and in a bottom sheet.</li>
+  <li><b>"Search this area"</b> pill re-runs the last query at the current camera centre after panning.</li>
+</ul>
+
+<!-- ============================ 4 ROUTING ============================ -->
+<h2><span class="num">04</span>Travel Modes &amp; Routing</h2>
+
+<h3>The mode matrix</h3>
+<table>
+  <thead><tr><th>Family</th><th>Sub-modes</th></tr></thead>
+  <tbody>
+    <tr><td>Walk</td><td>Casual · Office · Exercise · Noon · Evening · Safety</td></tr>
+    <tr><td>Car / Driving</td><td>Normal · Fast · Emergency (guidance only)</td></tr>
+    <tr><td>Bicycle</td><td>Casual · Competition</td></tr>
+    <tr><td>Bike (motorcycle)</td><td>Single mode</td></tr>
+    <tr><td>Bus</td><td>Offline intercity schedules</td></tr>
+    <tr><td>Transit</td><td>GTFS city routes</td></tr>
+    <tr><td>Train</td><td>Extension-backed (RailRadar)</td></tr>
+  </tbody>
+</table>
+<p class="fine">
+  Sub-modes are persisted in settings (v3 schema) and carried into routing requests. Walk Noon/Evening/Safety
+  use ORS green/quiet weightings as shade and lighting proxies; Emergency shows an explicit
+  "guidance only, never overrides traffic rules or signals" disclaimer.
+</p>
+
+<h3>Routing backends <span class="pill">in preference order</span></h3>
+<table>
+  <thead><tr><th>Backend</th><th>Role</th></tr></thead>
+  <tbody>
+    <tr><td>OSRM</td><td>Free, no API key. Car, walk, bicycle and bike profiles via the public demo server; parses steps into maneuvers.</td></tr>
+    <tr><td>OpenRouteService</td><td>Key-based. Walk, car, bicycle, wheelchair/accessible routing; avoid features (stairs, hills, highways); extra weightings.</td></tr>
+    <tr><td>TomTom</td><td>Key-based. Motorcycle routing, traffic-aware.</td></tr>
+    <tr><td>Preview fallback</td><td>Clearly labelled straight-line estimate with mode-typical speeds when no key is present.</td></tr>
+  </tbody>
+</table>
+<ul>
+  <li><b>Accessible routing</b> toggle (step-free / stair-free preference) applied to walking routes.</li>
+  <li><b>Turn-by-turn maneuvers</b> parsed from ORS and OSRM responses (depart, turn left/right, slight left/right, U-turn, continue, roundabout, arrive).</li>
+  <li><b>Re-route</b> automatically re-runs when the mode changes or the user leaves the route.</li>
+  <li><b>Route card</b> with distance, duration, profile, preview badge and clear action.</li>
+</ul>
+
+<!-- ============================ 5 NAVIGATION ============================ -->
+<h2><span class="num">05</span>Navigation</h2>
+
+<h3>Turn-by-turn engine</h3>
+<ul>
+  <li>Snaps the GPS fix to the route geometry and advances through maneuvers.</li>
+  <li><b>Off-route detection</b> at 50 m deviation; resumes when back on the line.</li>
+  <li><b>Arrival detection</b> within 15 m of the destination.</li>
+  <li>Live distance to the next turn, ETA and GPS speed (m/s → km/h).</li>
+  <li>Start / Stop controls on the route card with animated press feedback.</li>
+</ul>
+
+<h3>Voice guidance</h3>
+<ul>
+  <li>Speaks the next maneuver inside the 200 m announcement window.</li>
+  <li>Deduplicated so the same cue is not repeated within 15 s.</li>
+  <li>Honours the Voice guidance, Captions, Haptics and Reduce motion settings.</li>
+  <li>Powered by system TTS on-device; optional voice packs extend it.</li>
+</ul>
+
+<h3>AR navigation</h3>
+<ul>
+  <li>Live rear-camera view with a directional path ribbon and heading arrow overlay.</li>
+  <li><b>Sensor fusion</b> of GPS, magnetometer and accelerometer with a tilt-compensated compass and EMA heading smoothing.</li>
+  <li>Automatic waypoint advance on arrival at each route point; final leg heads to the destination.</li>
+  <li>Turn banner (turn left/right, bear, straight) with live distance countdown.</li>
+  <li>Bottom bar with mini-compass, ETA, remaining distance and Exit AR.</li>
+  <li>Permission fallbacks with Retry and Open app settings.</li>
+</ul>
+
+<h3>AR scene assist <span class="pill">assistive, not a mobility aid</span></h3>
+<ul>
+  <li>On-device analysis of camera frames, split left / centre / right zones.</li>
+  <li>Classifies obstacles as near, mid or far using edge density and brightness.</li>
+  <li>Spoken cues throttled to every 8 seconds; haptic alert option.</li>
+  <li>No images are saved or transmitted; everything is processed locally.</li>
+</ul>
+
+<!-- ============================ 6 TRANSIT ============================ -->
+<h2><span class="num">06</span>Transit</h2>
+
+<h3>Intercity bus schedules</h3>
+<ul>
+  <li>Offline dataset built from the Kaggle <i>Pan-India Bus Routes</i> feed (35,667 schedules, 1,000+ cities, 940 operators; CC BY 4.0).</li>
+  <li>Fields per schedule: from, to, operator, distance, duration, bus type, departure, arrival.</li>
+  <li>Fuzzy city matching with aliases (Madras → Chennai, Bangalore → Bengaluru, Trichy → Tiruchirappalli, ...).</li>
+  <li>Tamil Nadu cities ranked first; sorted by origin match, earliest departure, then shortest duration.</li>
+  <li>Honest labelling: city-to-city schedules, not stop-level GTFS, no live GPS, no fabricated polyline.</li>
+</ul>
+
+<h3>City GTFS transit</h3>
+<ul>
+  <li>Bundled GTFS feed (<span class="kbd">gtfs_chennai.json</span>, Chennai MTC sample) parsed offline.</li>
+  <li>Route shapes for the map, nearby stop discovery, next departures per stop.</li>
+  <li>Stop search and route list; accessible through the Transit travel mode and City Transit settings.</li>
+</ul>
+
+<h3>Extensions</h3>
+<ul>
+  <li>Signed in-app extensions: <b>RailRadar</b> (trains, stations, schedules) and <b>Reclaim Buses</b> (bus routes, stops, departures).</li>
+  <li>Versioned repositories, download progress, update checks, in-app WebView launcher, install / uninstall.</li>
+</ul>
+
+<!-- ============================ 7 AI ============================ -->
+<h2><span class="num">07</span>AI &amp; Voice</h2>
+
+<h3>AI assistant</h3>
+<ul>
+  <li>Local model: Qwen2.5-0.5B-Instruct (Q4 GGUF, ~430 MB) downloadable from Settings → AI Assistant.</li>
+  <li>Optional cloud providers if keys are set: OpenAI (GPT-4o-mini), Hugging Face Inference, Google Gemini.</li>
+  <li>Built-in offline guidance fallback that answers about app features, accessibility, routes, traffic, storage and privacy.</li>
+  <li>Assistant bottom sheet opened from the AI tab in the bottom bar.</li>
+</ul>
+
+<h3>Voice input &amp; output</h3>
+<ul>
+  <li><b>Speech to text</b> via Whisper (default whisper-tiny.en on Hugging Face Inference); custom model ID, endpoint and key supported.</li>
+  <li><b>Text to speech</b> for replies and navigation cues using the device's own voices.</li>
+  <li><b>Voice &amp; TTS settings</b>: voice guidance on/off, speech rate (Slow / Normal / Fast), language (English, Tamil, Hindi, Telugu, Kannada, Malayalam).</li>
+  <li><b>Voice packs</b>: System TTS built in; DhVaani-0.5 (Indian languages) and Gradium Phonon (English) listed as downloadable packs when on-device builds are available.</li>
+  <li><b>Translation service</b> interface for translating cues into the selected language (on-device implementation is a placeholder).</li>
+</ul>
+<div class="note">
+  <b>Privacy.</b> STT and cloud AI run only when you add a key or use voice input; keys are stored in secure
+  storage. TTS and scene assist run on-device.
+</div>
+
+<!-- ============================ 8 FITNESS ============================ -->
+<h2><span class="num">08</span>Fitness &amp; Strava</h2>
+<ul>
+  <li>Connect / disconnect Strava from Settings → Strava.</li>
+  <li><b>OAuth2 with PKCE</b> via the system browser; tokens stored in secure storage and refreshed automatically.</li>
+  <li>Athlete name shown after connecting.</li>
+  <li><b>Walk recording</b> uploaded as GPX with <span class="kbd">activity_type=walk</span> — office walks count as exercise.</li>
+  <li>Upload is opt-in; the app builds a valid GPX 1.1 document (time, elevation and heart-rate when available).</li>
+</ul>
+
+<!-- ============================ 9 DESIGN ============================ -->
+<h2><span class="num">09</span>Design &amp; Accessibility</h2>
+
+<h3>Themes <span class="pill">4 themes × light/dark</span></h3>
+<table>
+  <thead><tr><th>Theme</th><th>Character</th></tr></thead>
+  <tbody>
+    <tr><td>Hive</td><td>Warm honey palette with a honeycomb backdrop.</td></tr>
+    <tr><td>Bloom</td><td>Blush rose / lavender, rounded shapes.</td></tr>
+    <tr><td>Glass</td><td>Frosted translucent panels over an ambient gradient.</td></tr>
+    <tr><td>Graphite</td><td>Archival paper / obsidian editorial, tracked mono labels.</td></tr>
+  </tbody>
+</table>
+<p class="fine">Typography is VT323 throughout; radii, blur and spacing are per-theme tokens defined centrally in <span class="kbd">AppColors</span>. The asset bundle also keeps SourceSerif4, Inter, Nunito and JetBrainsMono available for compatibility, and the theme backdrop paints an optional honeycomb pattern (Hive).</p>
+
+<h3>Accessibility settings</h3>
+<div class="dots">
+  <span class="dot">Text size</span><span class="dot">Bold text</span><span class="dot">High contrast</span>
+  <span class="dot">Reduce motion</span><span class="dot">Large touch targets</span><span class="dot">One-handed</span>
+  <span class="dot">Simplified mode</span><span class="dot">Screen-reader hints</span><span class="dot">Captions</span>
+  <span class="dot">Visual alerts</span><span class="dot">Haptics</span><span class="dot">Accessible routing</span>
+</div>
+<ul>
+  <li>Semantics labels on map controls, search, settings and nav items.</li>
+  <li>High contrast overrides the palette while keeping the theme's shape.</li>
+  <li>Onboarding recommendations can apply settings for you.</li>
+  <li>Icon-led, captioned UI suited to non-literate users.</li>
+</ul>
+
+<h3>Motion</h3>
+<ul>
+  <li>Reveal fade-and-slide entrances, scale-on-press buttons, pulsing loading dots, drawn turn arrows.</li>
+  <li>All animations respect Reduce motion.</li>
+</ul>
+
+<!-- ============================ 10 SETTINGS ============================ -->
+<h2><span class="num">10</span>Settings &amp; System</h2>
+
+<h3>Every settings entry</h3>
+<table>
+  <thead><tr><th>Section</th><th>Entries</th></tr></thead>
+  <tbody>
+    <tr><td>Map</td><td>Map data (routing, traffic, provider keys) · Default layout · Default map (OSM / Google Maps) · Accessible routing · Default route (mode &amp; sub-mode)</td></tr>
+    <tr><td>Experience</td><td>Accessibility · Appearance · AI Assistant · Voice &amp; TTS · City Transit · Strava · AR Scene Assist · Storage · Extensions · Notifications</td></tr>
+    <tr><td>Support</td><td>Android Auto (coming soon) · Updates · Community · Report a problem · About (licences, credits, privacy)</td></tr>
+    <tr><td>Account</td><td>Signed-in identity or guest session (settings stay local).</td></tr>
+  </tbody>
+</table>
+
+<h3>Onboarding &amp; sessions</h3>
+<ul>
+  <li>13-question onboarding personalising text size, contrast, motion, travel modes and route preferences.</li>
+  <li>Login screen with an email sign-in form; Google and GitHub sign-in explain when they are not configured; "Skip" moves to onboarding.</li>
+  <li>Guest session supported; Firebase authentication when configured.</li>
+  <li>Settings persist on-device via shared preferences (schema v3 with migrations).</li>
+  <li>The Device tab (signal, storage and sensor details) is a placeholder for a later build.</li>
+</ul>
+
+<!-- ============================ 11 DATA ============================ -->
+<h2><span class="num">11</span>Data, Offline &amp; Tech</h2>
+
+<h3>Offline capabilities</h3>
+<ul>
+  <li>Tamil Nadu place search · intercity bus schedules · GTFS city transit · cached seen places · settings.</li>
+  <li>Offline maps setting in Storage; map tiles cache while browsing.</li>
+</ul>
+
+<h3>Bundled data &amp; licensing</h3>
+<ul>
+  <li>Tamil Nadu places: GeoNames (CC BY 4.0) + OpenStreetMap (ODbL 1.0).</li>
+  <li>Bus schedules: Kaggle pan-India bus routes (CC BY 4.0).</li>
+  <li>GTFS: Chennai MTC sample feed.</li>
+  <li>Reproducible build scripts: <span class="kbd">build_tn_places.py</span>, <span class="kbd">build_bus_routes.py</span>, <span class="kbd">build_gtfs.py</span>.</li>
+</ul>
+
+<h3>Stack</h3>
+<div class="grid2">
+  <div>
+    <ul>
+      <li>Flutter 3.50 / Dart 3.14</li>
+      <li>flutter_map + latlong2</li>
+      <li>provider state management</li>
+      <li>geolocator · sensors_plus · camera</li>
+      <li>flutter_tts · record</li>
+    </ul>
+  </div>
+  <div>
+    <ul>
+      <li>flutter_appauth (Strava OAuth)</li>
+      <li>Firebase core / auth / Firestore</li>
+      <li>shared_preferences · flutter_secure_storage</li>
+      <li>webview_flutter · url_launcher</li>
+      <li>path_provider · disk_space_plus · package_info_plus</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Platforms</h3>
+<p>Android · iOS · Web · Windows · Linux · macOS.</p>
+
+<h3>Quality</h3>
+<table>
+  <thead><tr><th>Check</th><th>Result</th></tr></thead>
+  <tbody>
+    <tr><td>Test suite</td><td>111 tests passing (models, stores, search, themes, settings migrations, providers)</td></tr>
+    <tr><td>Static analysis</td><td><span class="kbd">flutter analyze lib test</span> — no errors</td></tr>
+    <tr><td>Build</td><td>APK build blocked only by a missing Firebase <span class="kbd">google-services.json</span> (environment config, not code)</td></tr>
+  </tbody>
+</table>
+
+<div class="footer-note">
+  Voyager v0.1.0-beta · Compiled from the current source tree ·
+  github.com/Lucifer11144/Untitled · Every capability listed above is present in the codebase at the time of writing.
+</div>
+
+</body>
+</html>

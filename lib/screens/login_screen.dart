@@ -7,6 +7,7 @@ import 'package:voyager/core/state/auth_provider.dart';
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/theme/app_theme.dart';
 import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 import 'package:voyager/screens/main_shell.dart';
 import 'package:voyager/screens/onboarding_screen.dart';
 
@@ -205,6 +206,12 @@ class _BrandPanel extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.all(color: colors.ink, width: 1.2),
+            ),
+            child: Center(
+              child: VoyagerMark(
+                size: compact ? 58 : 80,
+                color: colors.ink,
+              ),
             ),
           ),
           SizedBox(height: compact ? 18 : 28),

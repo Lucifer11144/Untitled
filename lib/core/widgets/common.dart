@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 
 void showAppToast(BuildContext context, String message) {
   final messenger = ScaffoldMessenger.maybeOf(context);
@@ -121,8 +122,11 @@ class AppPage extends StatelessWidget {
   Widget build(BuildContext context) {
     // Watching settings rebuilds pages when theme/mode changes; the
     // coloured backdrop itself is painted by ThemeBackdrop in main.dart.
-    context.watch<SettingsProvider>();
+    final colors = AppColors.forSettings(
+      context.watch<SettingsProvider>().settings,
+    );
     final content = Padding(padding: padding, child: child);
+    final watermarkSize = MediaQuery.sizeOf(context).shortestSide * 0.92;
     return Scaffold(
       backgroundColor: Colors.transparent,
       appBar: title == null
@@ -132,14 +136,29 @@ class AppPage extends StatelessWidget {
               title: Text(title!),
               actions: actions,
             ),
-      body: SafeArea(
-        top: title == null,
-        child: scroll
-            ? SingleChildScrollView(
-                physics: const BouncingScrollPhysics(),
-                child: content,
-              )
-            : content,
+      body: Stack(
+        children: [
+          // Faint brand watermark behind every settings-like page.
+          Positioned.fill(
+            child: IgnorePointer(
+              child: Center(
+                child: VoyagerMark(
+                  size: watermarkSize,
+                  color: colors.ink.withValues(alpha: 0.045),
+                ),
+              ),
+            ),
+          ),
+          SafeArea(
+            top: title == null,
+            child: scroll
+                ? SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    child: content,
+                  )
+                : content,
+          ),
+        ],
       ),
     );
   }

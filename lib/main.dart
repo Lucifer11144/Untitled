@@ -31,6 +31,7 @@ import 'package:voyager/core/state/strava_provider.dart';
 import 'package:voyager/core/state/transit_provider.dart';
 import 'package:voyager/core/state/tts_settings.dart';
 import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 import 'package:voyager/extensions/reclaim-buses/legacy/bus_schedule_store.dart';
 import 'package:voyager/screens/login_screen.dart';
 import 'package:voyager/screens/main_shell.dart';
@@ -152,9 +153,11 @@ class _VoyagerAppState extends State<VoyagerApp> {
           child: ThemeBackdrop(child: child ?? const SizedBox.shrink()),
         );
       },
-      home: settings.settings.onboarded
-          ? const MainShell()
-          : const LoginScreen(),
+      home: SplashGate(
+        child: settings.settings.onboarded
+            ? const MainShell()
+            : const LoginScreen(),
+      ),
     );
   }
 }

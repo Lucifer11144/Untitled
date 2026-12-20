@@ -454,6 +454,7 @@ class _MainShellState extends State<MainShell> {
     final map = context.watch<MapViewProvider>();
     final location = context.watch<LocationProvider>();
     final search = context.watch<SearchProvider>();
+    final navigation = context.watch<NavigationProvider>();
     final layout = MapLayout.fromId(settings.mapLayout);
     final unread = appNotifications
         .where((item) => !settings.readNotificationIds.contains(item.id))
@@ -640,6 +641,16 @@ class _MainShellState extends State<MainShell> {
                       ),
                     ),
                   ),
+                  if (navigation.isNavigating ||
+                      navigation.isArrived ||
+                      navigation.isOffRoute) ...[
+                    const SizedBox(height: 12),
+                    _NavigationHud(
+                      cue: navigation.currentCue,
+                      onStop: () =>
+                          context.read<NavigationProvider>().stop(),
+                    ),
+                  ],
                   if (_showAreaPill(search, map))
                     _AreaSearchPill(
                       query: search.lastQuery,
@@ -1859,3 +1870,167 @@ class _NearbyPlacesSheet extends StatelessWidget {
   }
 }
 
+
+/// Large, legible turn-by-turn HUD shown while navigating.
+///
+/// Direction arrow, distance to the next turn, instruction, speed and ETA
+/// are all sized to stay readable on a phone and on desktop.
+class _NavigationHud extends StatelessWidget {
+  const _NavigationHud({required this.cue, required this.onStop});
+
+  final NavigationCue cue;
+  final VoidCallback onStop;
+
+  @override
+  Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>().settings;
+    final colors = AppColors.forSettings(settings);
+    final theme = Theme.of(context);
+
+    final maneuver = cue.maneuver;
+    final arrived = cue.state == NavigationState.arrived;
+    final offRoute = cue.state == NavigationState.offRoute;
+    final arrowType = arrived ? 'arrive' : (maneuver?.type ?? 'continue');
+    final distance =
+        arrived ? 'Arrived' : (maneuver != null ? cue.distanceLabel : '--');
+    final instruction = arrived
+        ? 'You have reached your destination'
+        : offRoute
+            ? 'Off route - head back to the line'
+            : ((maneuver?.instruction.isNotEmpty ?? false)
+                ? maneuver!.instruction
+                : 'Following route');
+    final speed =
+        cue.speedKph >= 1 ? '${cue.speedKph.round()} km/h' : '-- km/h';
+
+    return Semantics(
+      liveRegion: true,
+      label: '$instruction, $distance, speed $speed',
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(16, 16, 8, 16),
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: BorderRadius.circular(colors.cardRadius),
+          border: Border.all(
+            color: offRoute ? colors.ink : colors.hairline,
+            width: offRoute ? 1.6 : 1,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: colors.ink.withValues(alpha: 0.16),
+              blurRadius: 28,
+              offset: const Offset(0, 12),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 92,
+              height: 92,
+              decoration: BoxDecoration(
+                color: arrived ? colors.ink : colors.accent,
+                shape: colors.pillRadius >= 100
+                    ? BoxShape.circle
+                    : BoxShape.rectangle,
+                borderRadius: colors.pillRadius >= 100
+                    ? null
+                    : BorderRadius.circular(colors.buttonRadius),
+              ),
+              child: Center(
+                child: TurnArrow(
+                  type: arrowType,
+                  size: 62,
+                  color: colors.onAccent,
+                ),
+              ),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    distance,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.displayMedium?.copyWith(
+                      color: colors.ink,
+                      fontWeight: FontWeight.w700,
+                      height: 1.0,
+                    ),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    instruction,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      color: colors.ink,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 6,
+                    children: [
+                      _HudStat(icon: Icons.speed_rounded, label: speed),
+                      _HudStat(
+                        icon: Icons.schedule_rounded,
+                        label: cue.etaLabel,
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Stop navigation',
+              onPressed: onStop,
+              icon: const Icon(Icons.close_rounded, size: 22),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Small labelled stat pill used inside the navigation HUD.
+class _HudStat extends StatelessWidget {
+  const _HudStat({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = AppColors.forSettings(
+      context.watch<SettingsProvider>().settings,
+    );
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.accentSoft,
+        borderRadius: BorderRadius.circular(999),
+        border: Border.all(color: colors.hairline),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: colors.ink),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(
+              color: colors.ink,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

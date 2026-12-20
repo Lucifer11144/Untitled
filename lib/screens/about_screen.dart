@@ -5,6 +5,7 @@ import 'package:voyager/core/config/app_config.dart';
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/theme/app_theme.dart';
 import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 import 'package:provider/provider.dart';
 
 class AboutScreen extends StatelessWidget {
@@ -36,6 +37,9 @@ class AboutScreen extends StatelessWidget {
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     border: Border.all(color: colors.ink, width: 1.2),
+                  ),
+                  child: Center(
+                    child: VoyagerMark(size: 68, color: colors.ink),
                   ),
                 ),
                 const SizedBox(height: 18),

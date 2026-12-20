@@ -7,6 +7,7 @@ import 'package:voyager/core/state/auth_provider.dart';
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/theme/app_theme.dart';
 import 'package:voyager/core/widgets/common.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 import 'package:voyager/core/models/route_mode.dart';
 import 'package:voyager/extensions/extension_bridge.dart';
 import 'package:voyager/extensions/extension_models.dart';
@@ -133,10 +134,11 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     color: colors.accent,
                     shape: BoxShape.circle,
                   ),
-                  child: Icon(
-                    Icons.spa_rounded,
-                    size: 21,
-                    color: colors.onAccent,
+                  child: Center(
+                    child: VoyagerMark(
+                      size: 30,
+                      color: colors.onAccent,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 14),

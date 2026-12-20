@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:voyager/core/data/onboarding_questions.dart';
 import 'package:voyager/core/state/settings_provider.dart';
 import 'package:voyager/core/theme/app_theme.dart';
+import 'package:voyager/core/widgets/voyager_logo.dart';
 import 'package:voyager/screens/main_shell.dart';
 
 class OnboardingScreen extends StatefulWidget {
@@ -468,7 +469,7 @@ class _RecommendationPage extends StatelessWidget {
               ),
               child: Row(
                 children: [
-                  Icon(Icons.spa_rounded, color: colors.ink),
+                  VoyagerMark(size: 22, color: colors.ink),
                   const SizedBox(width: 14),
                   Expanded(
                     child: Text(

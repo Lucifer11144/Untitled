@@ -68,6 +68,7 @@ class NavigationProvider extends ChangeNotifier {
 
   void _onRouteChanged() {
     _maneuverIndex = 0;
+    _remainingSeconds = mapView.route?.durationSeconds ?? 0;
     // Only notify if we're actively navigating; the route geometry
     // will be picked up on the next location update.
     if (_state == NavigationState.navigating) {
@@ -87,6 +88,7 @@ class NavigationProvider extends ChangeNotifier {
   RouteManeuver? _nextManeuver;
   int _maneuverIndex = 0;
   double _distanceToNextManeuver = 0;
+  double _remainingSeconds = 0;
 
   NavigationState get state => _state;
   RouteManeuver? get nextManeuver => _nextManeuver;
@@ -102,13 +104,19 @@ class NavigationProvider extends ChangeNotifier {
     return NavigationCue(
       maneuver: _nextManeuver,
       distanceMeters: _distanceToNextManeuver,
-      etaSeconds: route != null ? route.durationSeconds : 0,
+      etaSeconds: _remainingSeconds > 0
+          ? _remainingSeconds
+          : (route != null ? route.durationSeconds : 0),
       speedKph: (fix?.speedMps ?? 0) * 3.6,
       state: _state,
     );
   }
 
   void _onLocationChanged(LocationFix fix) {
+    final prevState = _state;
+    final prevManeuver = _nextManeuver;
+    final prevDistance = _distanceToNextManeuver;
+
     final route = mapView.route;
     if (route == null || route.geometry.isEmpty) {
       _state = NavigationState.idle;
@@ -129,6 +137,7 @@ class NavigationProvider extends ChangeNotifier {
           _state = NavigationState.arrived;
           _nextManeuver = null;
           _distanceToNextManeuver = 0;
+          _remainingSeconds = 0;
           notifyListeners();
         }
         return;
@@ -136,11 +145,14 @@ class NavigationProvider extends ChangeNotifier {
     }
 
     // Find the nearest point on the route geometry to the current fix.
+    int nearestIndex = 0;
     double nearestDist = double.infinity;
-    for (final pt in route.geometry) {
+    for (var i = 0; i < route.geometry.length; i++) {
+      final pt = route.geometry[i];
       final d = haversineMeters(fix.latitude, fix.longitude, pt.$1, pt.$2);
       if (d < nearestDist) {
         nearestDist = d;
+        nearestIndex = i;
       }
     }
 
@@ -151,6 +163,24 @@ class NavigationProvider extends ChangeNotifier {
         notifyListeners();
       }
       return;
+    }
+
+    // Remaining ETA: distance still to travel along the polyline scaled by
+    // the route's average speed.
+    if (route.geometry.length > nearestIndex + 1) {
+      var remaining = 0.0;
+      for (var i = nearestIndex; i < route.geometry.length - 1; i++) {
+        remaining += haversineMeters(
+          route.geometry[i].$1,
+          route.geometry[i].$2,
+          route.geometry[i + 1].$1,
+          route.geometry[i + 1].$2,
+        );
+      }
+      final total = route.distanceMeters > 0 ? route.distanceMeters : remaining;
+      final fraction =
+          total > 0 ? (remaining / total).clamp(0.0, 1.0) : 1.0;
+      _remainingSeconds = route.durationSeconds * fraction;
     }
 
     if (_state == NavigationState.offRoute) {
@@ -188,6 +218,14 @@ class NavigationProvider extends ChangeNotifier {
       _nextManeuver = null;
       _distanceToNextManeuver = 0;
     }
+
+    // Notify only when guidance actually changed, so the HUD distance and
+    // direction update live without rebuilding on every identical fix.
+    if (prevState != _state ||
+        !identical(prevManeuver, _nextManeuver) ||
+        (prevDistance - _distanceToNextManeuver).abs() >= 1.0) {
+      notifyListeners();
+    }
   }
 
   /// Start navigation to the current destination. Returns false if there's
@@ -198,6 +236,7 @@ class NavigationProvider extends ChangeNotifier {
     // Reset from any terminal state (arrived / offRoute) so navigation
     // can be restarted after reaching the destination.
     _maneuverIndex = 0;
+    _remainingSeconds = mapView.route?.durationSeconds ?? 0;
     _state = NavigationState.navigating;
     _startEtaTimer();
     notifyListeners();
@@ -210,6 +249,7 @@ class NavigationProvider extends ChangeNotifier {
     _nextManeuver = null;
     _maneuverIndex = 0;
     _distanceToNextManeuver = 0;
+    _remainingSeconds = 0;
     _etaTimer?.cancel();
     _etaTimer = null;
     notifyListeners();
@@ -219,6 +259,9 @@ class NavigationProvider extends ChangeNotifier {
     _etaTimer?.cancel();
     _etaTimer = Timer.periodic(const Duration(seconds: 1), (_) {
       if (_state != NavigationState.navigating) return;
+      // Count the ETA down between GPS fixes; the next fix recomputes it
+      // from the route geometry.
+      if (_remainingSeconds > 1) _remainingSeconds -= 1;
       notifyListeners();
     });
   }
