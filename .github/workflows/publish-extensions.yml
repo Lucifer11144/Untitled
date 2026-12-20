@@ -1,0 +1,105 @@
+name: Publish extension repository
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - 'extensions-v*'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: extensions-pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platforms;android-36
+            build-tools;36.0.0
+
+      - name: Decode release keystore
+        env:
+          EXTENSION_KEYSTORE_BASE64: ${{ secrets.EXTENSION_KEYSTORE_BASE64 }}
+          KEYSTORE_PATH: ${{ runner.temp }}/extensions-release.jks
+        run: |
+          python3 - <<'PY'
+          import base64
+          import os
+          import pathlib
+
+          raw = os.environ.get("EXTENSION_KEYSTORE_BASE64", "").strip()
+          if not raw:
+              raise SystemExit("EXTENSION_KEYSTORE_BASE64 repository secret is not set.")
+          target = pathlib.Path(os.environ["KEYSTORE_PATH"])
+          target.write_bytes(base64.b64decode(raw))
+          os.chmod(target, 0o600)
+          PY
+
+      - name: Build, sign and index extensions
+        env:
+          EXTENSION_KEYSTORE: ${{ runner.temp }}/extensions-release.jks
+          EXTENSION_KEYSTORE_PASSWORD: ${{ secrets.EXTENSION_KEYSTORE_PASSWORD }}
+          EXTENSION_KEY_ALIAS: ${{ secrets.EXTENSION_KEY_ALIAS }}
+          EXTENSION_KEY_PASSWORD: ${{ secrets.EXTENSION_KEY_PASSWORD }}
+          EXTENSIONS_REPO_BASE_URL: ${{ vars.EXTENSIONS_REPO_BASE_URL || format('https://{0}.github.io/{1}', github.repository_owner, github.event.repository.name) }}
+        run: |
+          set -euo pipefail
+          python3 extensions-repo/scripts/build_and_sign.py
+          python3 extensions-repo/scripts/generate_index.py
+          signer="$(python3 extensions-repo/scripts/build_and_sign.py --print-signer)"
+          {
+            echo "### Extension repository built"
+            echo ""
+            echo "- Repository URL: \`${EXTENSIONS_REPO_BASE_URL}\`"
+            echo "- Trusted APK signer SHA-256: \`${signer}\`"
+            echo "- APKs and index are in \`extensions-repo/dist/\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/extensions-release.jks"
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: extensions-repo/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

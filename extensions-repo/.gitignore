@@ -1,0 +1,14 @@
+# Local signing configuration and private keys — never commit
+keystore.properties
+*.keystore
+*.jks
+*.p12
+*.pem
+local.properties
+
+# Gradle and build outputs
+.gradle/
+.kotlin/
+build/
+dist/
+*.idsig
