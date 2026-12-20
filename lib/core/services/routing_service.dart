@@ -309,7 +309,7 @@ class OrsBackend implements RouteBackend {
         [origin.longitude, origin.latitude],
         [destination.longitude, destination.latitude],
       ],
-      'instructions': false,
+      'instructions': true,
       'language': 'en',
     };
 
@@ -358,11 +358,37 @@ class OrsBackend implements RouteBackend {
       }
     }
 
+    // Parse step-by-step maneuvers from ORS instructions.
+    final maneuvers = <RouteManeuver>[];
+    final properties = feature['properties'] as Map?;
+    final segments = properties?['segments'] as List?;
+    if (segments != null && segments.isNotEmpty) {
+      final firstSegment = segments.first as Map?;
+      final steps = firstSegment?['steps'] as List?;
+      if (steps != null) {
+        for (final step in steps) {
+          if (step is! Map) continue;
+          final wp = step['way_points'] as List?;
+          final wpEnd = (wp?[1] as num?)?.toInt() ?? points.length - 1;
+          final maneuverType = _orsStepType(step['type'] as String?);
+          maneuvers.add(RouteManeuver(
+            type: maneuverType,
+            instruction: step['instruction'] as String? ?? '',
+            distanceMeters: (step['distance'] as num?)?.toDouble() ?? 0,
+            latitude: points.length > wpEnd ? points[wpEnd].$1 : 0,
+            longitude: points.length > wpEnd ? points[wpEnd].$2 : 0,
+            bearing: (step['heading'] as num?)?.toDouble(),
+          ));
+        }
+      }
+    }
+
     return RouteResult(
       distanceMeters: (summary?['distance'] as num?)?.toDouble() ?? 0,
       durationSeconds: (summary?['duration'] as num?)?.toDouble() ?? 0,
       geometry: points,
       summary: 'Route via ORS',
+      maneuvers: maneuvers,
     );
   }
 }
@@ -471,5 +497,21 @@ class TomTomBackend implements RouteBackend {
       return 'The TomTom key was rejected. Check it in Settings.';
     }
     return 'TomTom returned ${response.statusCode}. Please try again.';
+  }
+}
+
+/// Maps ORS step types to our maneuver types.
+String _orsStepType(String? type) {
+  switch (type) {
+    case 'depart':
+      return 'depart';
+    case 'arrive':
+      return 'arrive';
+    case 'turn':
+      return 'turn_right'; // ORS doesn't give direction in type; infer from heading
+    case 'roundabout':
+      return 'roundabout';
+    default:
+      return 'continue';
   }
 }

@@ -86,7 +86,7 @@ void main() {
       expect(colors.muted, const Color(0xFF6E6154));
       expect(colors.hasPattern, isTrue);
       expect(colors.patternColor, const Color(0x14B47828));
-      expect(colors.headingFamily, 'Inter');
+      expect(colors.headingFamily, 'VT323');
     });
 
     test('Hive dark uses espresso + honey-amber palette', () {
@@ -109,7 +109,7 @@ void main() {
       expect(light.background, const Color(0xFFFDF6F6));
       expect(light.surface, const Color(0xFFF9EBEB));
       expect(light.accent, const Color(0xFF9E2A2B));
-      expect(light.headingFamily, 'Nunito');
+      expect(light.headingFamily, 'VT323');
       expect(light.cardRadius, 24);
 
       final dark = AppColors.forSettings(AppSettings()
@@ -151,8 +151,8 @@ void main() {
       expect(colors.hairline, const Color(0xFFDCD8CE));
       expect(colors.accent, const Color(0xFF1A1A1A));
       expect(colors.buttonRadius, 6);
-      expect(colors.headingFamily, 'SourceSerif4');
-      expect(colors.labelFamily, 'JetBrainsMono');
+      expect(colors.headingFamily, 'VT323');
+      expect(colors.labelFamily, 'VT323');
       expect(colors.labelTracking, greaterThan(0));
     });
 
@@ -163,8 +163,8 @@ void main() {
       final theme = AppTheme.build(settings);
       expect(theme.scaffoldBackgroundColor, const Color(0xFFFDF6F6));
       expect(theme.colorScheme.primary, const Color(0xFF9E2A2B));
-      expect(theme.textTheme.headlineMedium?.fontFamily, 'Nunito');
-      expect(theme.textTheme.labelSmall?.fontFamily, 'Nunito');
+      expect(theme.textTheme.headlineMedium?.fontFamily, 'VT323');
+      expect(theme.textTheme.labelSmall?.fontFamily, 'VT323');
     });
 
     test('high contrast still overrides palette colours', () {

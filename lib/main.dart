@@ -19,6 +19,7 @@ import 'core/services/voice_service.dart';
 import 'core/state/auth_provider.dart';
 import 'core/state/location_provider.dart';
 import 'core/state/map_view_provider.dart';
+import 'core/state/navigation_provider.dart';
 import 'core/state/search_provider.dart';
 import 'core/state/settings_provider.dart';
 import 'core/theme/app_theme.dart';
@@ -55,6 +56,14 @@ Future<void> main() async {
         ChangeNotifierProvider.value(value: auth),
         ChangeNotifierProvider.value(value: mapView),
         ChangeNotifierProvider.value(value: location),
+        ChangeNotifierProvider(
+          create: (_) => NavigationProvider(
+            location: location,
+            mapView: mapView,
+            routing: RoutingService(secrets),
+            settings: SettingsProvider(prefs),
+          ),
+        ),
         ChangeNotifierProvider.value(value: busSchedule),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(

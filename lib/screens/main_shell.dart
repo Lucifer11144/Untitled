@@ -13,9 +13,11 @@ import '../core/services/routing_service.dart';
 import '../core/services/traffic_service.dart';
 import '../core/state/location_provider.dart';
 import '../core/state/map_view_provider.dart';
+import '../core/state/navigation_provider.dart' hide haversineMeters;
 import '../core/state/search_provider.dart';
 import '../core/state/settings_provider.dart';
 import '../core/theme/app_theme.dart';
+import '../core/widgets/animations.dart';
 import '../core/widgets/common.dart';
 import '../extensions/extension_bridge.dart';
 import '../extensions/extension_models.dart';
@@ -1354,7 +1356,7 @@ class _TrafficBanner extends StatelessWidget {
   }
 }
 
-class _RouteCard extends StatelessWidget {
+class _RouteCard extends StatefulWidget {
   const _RouteCard({
     required this.destination,
     required this.distance,
@@ -1372,10 +1374,17 @@ class _RouteCard extends StatelessWidget {
   final VoidCallback onClear;
 
   @override
+  State<_RouteCard> createState() => _RouteCardState();
+}
+
+class _RouteCardState extends State<_RouteCard> {
+  @override
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>().settings;
     final colors = AppColors.forSettings(settings);
     final theme = Theme.of(context);
+    final navigation = context.watch<NavigationProvider>();
+
     return Container(
       padding: const EdgeInsets.fromLTRB(16, 14, 10, 14),
       decoration: BoxDecoration(
@@ -1400,13 +1409,13 @@ class _RouteCard extends StatelessWidget {
                   children: [
                     Flexible(
                       child: Text(
-                        destination.name,
+                        widget.destination.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
-                    if (preview) ...[
+                    if (widget.preview) ...[
                       const SizedBox(width: 8),
                       const MonoPill(label: 'Preview'),
                     ],
@@ -1414,16 +1423,95 @@ class _RouteCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '$distance · $duration · $profile',
+                  '${widget.distance} · ${widget.duration} · ${widget.profile}',
                   style: theme.textTheme.bodySmall,
                 ),
+                if (navigation.isNavigating) ...[
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const TurnArrow(
+                        type: 'turn_right',
+                        size: 20,
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Navigate · ${navigation.currentCue.distanceLabel}',
+                          style: theme.textTheme.labelSmall?.copyWith(
+                            color: colors.accent,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
               ],
             ),
           ),
-          IconButton(
-            tooltip: 'Clear route',
-            onPressed: onClear,
-            icon: const Icon(Icons.close_rounded, size: 20),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (!navigation.isNavigating)
+                AnimatedPulseButton(
+                  onTap: () {
+                    context.read<NavigationProvider>().start();
+                  },
+                  backgroundColor: colors.accent,
+                  foregroundColor: colors.onAccent,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.play_arrow_rounded,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Start',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onAccent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                AnimatedPulseButton(
+                  onTap: () {
+                    context.read<NavigationProvider>().stop();
+                  },
+                  backgroundColor: colors.ink,
+                  foregroundColor: colors.onAccent,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.stop_rounded,
+                        size: 16,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'Stop',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: colors.onAccent,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              const SizedBox(height: 6),
+              IconButton(
+                tooltip: 'Clear route',
+                onPressed: () {
+                  context.read<NavigationProvider>().stop();
+                  widget.onClear();
+                },
+                icon: const Icon(Icons.close_rounded, size: 20),
+              ),
+            ],
           ),
         ],
       ),
