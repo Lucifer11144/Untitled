@@ -17,6 +17,9 @@ import 'core/services/traffic_service.dart';
 import 'core/services/tts/system_tts_provider.dart';
 import 'core/services/tts/tts_coordinator.dart';
 import 'core/services/tts/voice_pack_manager.dart';
+import 'core/services/scene_assist_service.dart';
+import 'core/services/strava_service.dart';
+import 'core/services/transit_service.dart';
 import 'core/services/voice_recorder.dart';
 import 'core/services/voice_service.dart';
 import 'core/state/auth_provider.dart';
@@ -24,7 +27,10 @@ import 'core/state/location_provider.dart';
 import 'core/state/map_view_provider.dart';
 import 'core/state/navigation_provider.dart';
 import 'core/state/search_provider.dart';
+import 'core/state/scene_assist_provider.dart';
 import 'core/state/settings_provider.dart';
+import 'core/state/strava_provider.dart';
+import 'core/state/transit_provider.dart';
 import 'core/state/tts_settings.dart';
 import 'core/theme/app_theme.dart';
 import 'extensions/reclaim-buses/legacy/bus_schedule_store.dart';
@@ -64,9 +70,17 @@ Future<void> main() async {
     settings: settings,
     tts: tts,
   );
+  final transit = TransitService();
+  final transitProvider = TransitProvider(transit);
+  final stravaService = StravaService(secrets);
+  final stravaProvider = StravaProvider(stravaService);
+  unawaited(stravaProvider.init());
+  final sceneAssistService = SceneAssistService(tts);
+  final sceneAssistProvider = SceneAssistProvider(sceneAssistService);
   // Kick off the offline indexes without blocking the first frame.
   unawaited(tnPlaces.load());
   unawaited(busSchedule.load());
+  unawaited(transit.load());
 
   runApp(
     MultiProvider(
@@ -81,6 +95,9 @@ Future<void> main() async {
         Provider.value(value: tts),
         ChangeNotifierProvider.value(value: ttsCoordinator),
         ChangeNotifierProvider.value(value: busSchedule),
+        ChangeNotifierProvider.value(value: transitProvider),
+        ChangeNotifierProvider.value(value: stravaProvider),
+        ChangeNotifierProvider.value(value: sceneAssistProvider),
         ChangeNotifierProvider(
           create: (_) => SearchProvider(
             hybridSearch,

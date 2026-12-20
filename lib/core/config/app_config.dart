@@ -59,6 +59,16 @@ class AppConfig {
   static const String voiceEndpointBase =
       'https://api-inference.huggingface.co/models';
 
+  // Strava OAuth2 (client ID/secret configured per Strava application).
+  static const String stravaClientId = String.fromEnvironment(
+    'STRAVA_CLIENT_ID',
+    defaultValue: '',
+  );
+  static const String stravaClientSecret = String.fromEnvironment(
+    'STRAVA_CLIENT_SECRET',
+    defaultValue: '',
+  );
+
   static const List<String> appAttributions = [
     'OpenStreetMap contributors (ODbL 1.0)',
     'GeoNames (CC BY 4.0) — Tamil Nadu place dataset',

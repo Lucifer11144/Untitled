@@ -221,6 +221,9 @@ class RoutingService {
         // Bus has no road speed; nominal placeholder only (bus returns early
         // above, so this case is unreachable but required for exhaustiveness).
         speedMps = 4.2;
+      case TravelMode.transit:
+        // Transit (GTFS) has schedule-based timing; nominal placeholder.
+        speedMps = 8.0;
       case TravelMode.train:
         // Train mode is extension-backed and opens in-app; nominal placeholder.
         speedMps = 15.0;

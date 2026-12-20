@@ -204,6 +204,15 @@ class RouteMode {
       icon: Icons.directions_bus_rounded,
       travelMode: TravelMode.bus,
     ),
+    // ---- Transit (city GTFS) ----
+    RouteMode._(
+      id: 'transit',
+      label: 'Transit',
+      description:
+          'City bus routes and stop departures from GTFS data',
+      icon: Icons.directions_transit_rounded,
+      travelMode: TravelMode.transit,
+    ),
   ];
 
   /// Extension-backed mode shown in place of the default Bus mode when the
@@ -260,4 +269,4 @@ class RouteMode {
 }
 
 /// Broad travel family, used for preview speeds and the route card label.
-enum TravelMode { walk, bus, train, car, bike, bicycle }
+enum TravelMode { walk, bus, transit, train, car, bike, bicycle }

@@ -25,6 +25,9 @@ import 'notifications_screen.dart';
 import 'report_problem_screen.dart';
 import 'route_mode_sheet.dart';
 import 'storage_screen.dart';
+import 'scene_assist_settings_screen.dart';
+import 'strava_settings_screen.dart';
+import 'transit_settings_screen.dart';
 import 'tts_settings_screen.dart';
 import 'updates_screen.dart';
 
@@ -235,6 +238,24 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 title: 'Voice & TTS',
                 subtitle: 'Voice guidance, language, and voice packs',
                 onTap: () => push(const TtsSettingsScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.directions_transit_rounded,
+                title: 'City Transit',
+                subtitle: 'GTFS bus routes and stop departures',
+                onTap: () => push(const TransitSettingsScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.directions_run_rounded,
+                title: 'Strava',
+                subtitle: 'Connect Strava, record walks as exercise',
+                onTap: () => push(const StravaSettingsScreen()),
+              ),
+              SettingsRow(
+                icon: Icons.view_in_ar_rounded,
+                title: 'AR Scene Assist',
+                subtitle: 'On-device camera obstacle cues',
+                onTap: () => push(const SceneAssistSettingsScreen()),
               ),
               SettingsRow(
                 icon: Icons.storage_outlined,

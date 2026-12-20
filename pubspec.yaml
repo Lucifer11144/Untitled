@@ -30,6 +30,7 @@ dependencies:
   webview_flutter_android: ^4.4.2
   record: ^7.2.0
   flutter_tts: ^4.2.1
+  flutter_appauth: ^13.3.0
 
 dev_dependencies:
   flutter_test:
@@ -41,6 +42,7 @@ flutter:
   assets:
     - assets/data/tn_places.json
     - assets/data/bus_routes_in.json
+    - assets/data/gtfs_chennai.json
     - assets/extensions/local/
   fonts:
     - family: SourceSerif4

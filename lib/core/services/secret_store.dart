@@ -15,6 +15,9 @@ class SecretStore {
   static const openAiKey = 'openai_api_key';
   static const geminiKey = 'gemini_api_key';
   static const voiceApiKey = 'voice_api_key';
+  static const stravaClientId = 'strava_client_id';
+  static const stravaClientSecret = 'strava_client_secret';
+  static const stravaToken = 'strava_token';
 
   String _fallbackKey(String key) => 'untitled.secret.$key';
 
