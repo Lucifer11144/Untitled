@@ -8,10 +8,9 @@ import 'package:voyager/extensions/extension_models.dart';
 
 /// Thin Dart facade over the native extension host.
 ///
-/// The host (and therefore both platform channels) is only registered by
-/// `MainActivity` on Android. On every other target (Web, desktop, iOS) the
-/// bridge short-circuits and returns an empty/unsupported state instead of
-/// letting a [MissingPluginException] escape.
+/// The native extension host is currently registered only by `MainActivity`.
+/// On other targets the bridge exposes the bundled transit modules, allowing
+/// their web based routing experience to work on desktop as well.
 class ExtensionBridge {
   ExtensionBridge._();
 
@@ -21,6 +20,36 @@ class ExtensionBridge {
   static bool get _isSupported =>
       !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
 
+  // Linux cannot load Android extension APKs. Expose bundled integrations
+  // that have a first-party web experience so train routing remains usable.
+  static bool get _isDesktopWebFallback =>
+      !kIsWeb && defaultTargetPlatform == TargetPlatform.linux;
+
+  static ExtensionState get _bundledDesktopState => ExtensionState(
+        installed: [
+          ExtensionInfo(
+            id: 'railradar',
+            name: 'RailRadar',
+            packageName: 'com.jigyasa.extensions.railradar',
+            version: '1.0.0',
+            versionCode: 1,
+            repositoryUrl: 'bundled',
+            homepage: 'https://railradar.in/railradar',
+            loaded: true,
+          ),
+          ExtensionInfo(
+            id: 'reclaim-buses',
+            name: 'Reclaim Buses',
+            packageName: 'com.jigyasa.extensions.reclaimbuses',
+            version: '1.0.0',
+            versionCode: 1,
+            repositoryUrl: 'bundled',
+            homepage: 'https://maps.reclaim.city/buses/',
+            loaded: true,
+          ),
+        ],
+      );
+
   static const ExtensionState _unsupported = ExtensionState();
 
   /// Stream of host state snapshots.
@@ -28,7 +57,11 @@ class ExtensionBridge {
   /// On non-Android targets this is an empty stream: there is no native host
   /// to listen to, so no channel subscription is ever created.
   static Stream<ExtensionState> get states {
-    if (!_isSupported) return const Stream<ExtensionState>.empty();
+    if (!_isSupported) {
+      return _isDesktopWebFallback
+          ? Stream<ExtensionState>.value(_bundledDesktopState)
+          : const Stream<ExtensionState>.empty();
+    }
     return _events
         .receiveBroadcastStream()
         .where((event) => event is Map)
@@ -37,21 +70,23 @@ class ExtensionBridge {
   }
 
   static Future<ExtensionState> getState() async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) {
+      return _isDesktopWebFallback ? _bundledDesktopState : _unsupported;
+    }
     return ExtensionState.fromMap(
       _map(await _methods.invokeMethod<Object?>('getState')),
     );
   }
 
   static Future<ExtensionState> refresh() async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(
       _map(await _methods.invokeMethod<Object?>('refresh')),
     );
   }
 
   static Future<ExtensionState> reloadExtensions() async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(
       _map(await _methods.invokeMethod<Object?>('reload')),
     );
@@ -61,7 +96,7 @@ class ExtensionBridge {
     String url,
     String signerSha256,
   ) async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(_map(await _methods.invokeMethod<Object?>(
       'addRepository',
       {'url': url, 'signerSha256': signerSha256},
@@ -69,7 +104,7 @@ class ExtensionBridge {
   }
 
   static Future<ExtensionState> removeRepository(String url) async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(_map(await _methods.invokeMethod<Object?>(
       'removeRepository',
       {'url': url},
@@ -77,7 +112,7 @@ class ExtensionBridge {
   }
 
   static Future<ExtensionState> install(String packageName) async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(_map(await _methods.invokeMethod<Object?>(
       'install',
       {'pkg': packageName},
@@ -85,7 +120,7 @@ class ExtensionBridge {
   }
 
   static Future<ExtensionState> uninstall(String id) async {
-    if (!_isSupported) return _unsupported;
+    if (!_isSupported) return getState();
     return ExtensionState.fromMap(_map(await _methods.invokeMethod<Object?>(
       'uninstall',
       {'id': id},
